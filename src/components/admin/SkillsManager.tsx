@@ -9,6 +9,7 @@ export function SkillsManager() {
   const [message,setMessage] = useState('');
   const [busy,setBusy] = useState(false);
   const [editor,setEditor] = useState<{ id?: string; name: string; description: string } | null>(null);
+  const [deleteCandidate,setDeleteCandidate] = useState<Skill | null>(null);
   const [query,setQuery] = useState('');
   const [statusFilter,setStatusFilter] = useState<'all' | 'active' | 'archived'>('all');
   useEffect(() => {
@@ -54,9 +55,10 @@ export function SkillsManager() {
         <button className="lp-button" disabled={busy} onClick={() => run(async () => {
           await skillsService.update(skill.id,{ archived: !skill.archived });
           setMessage(skill.archived ? 'Skill restored.' : 'Skill archived. Existing course links and progress are retained.');
-        })}>{skill.archived ? 'Restore' : 'Archive'}</button></div>
+        })}>{skill.archived ? 'Restore' : 'Archive'}</button>{skill.archived && <button className="lp-button" disabled={busy} onClick={() => setDeleteCandidate(skill)}>Permanently delete</button>}</div>
     </article>)}</div>
     {!loading && !error && !skills.length && <p className="lp-empty">No skills yet. Create Servicing, Loan Processing, or another skill to get started.</p>}
     {!loading && !error && !!skills.length && !visibleSkills.length && <p className="lp-empty">No skills match this filter or search.</p>}
+    {deleteCandidate && <div className="lp-overlay"><section className="lp-dialog lp-stack" role="dialog" aria-modal="true" aria-labelledby="skill-delete-title"><h2 id="skill-delete-title">Delete {deleteCandidate.name}?</h2><p>This permanently deletes the archived skill. Skills linked to courses, roles, or career paths cannot be deleted.</p><div className="lp-actions"><button type="button" className="lp-button" disabled={busy} onClick={() => setDeleteCandidate(null)}>Cancel</button><button type="button" className="lp-button primary" disabled={busy} onClick={() => void run(async () => { await skillsService.deleteArchived(deleteCandidate.id); setDeleteCandidate(null); setMessage('Archived skill deleted.'); })}>Permanently delete</button></div>{error && <p className="lp-alert" role="alert">{error}</p>}</section></div>}
   </section>;
 }
