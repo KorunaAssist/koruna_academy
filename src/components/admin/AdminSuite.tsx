@@ -21,6 +21,7 @@ import { DocumentInventoryView } from './DocumentInventoryView';
 import { CertificateTemplateView } from './CertificateTemplateView';
 import { AdminAssignmentsView } from './AdminAssignmentsView';
 import { UserDirectoryView } from './UserDirectoryView';
+import { DepartmentsManager } from './DepartmentsManager';
 import { PermissionsMatrixView } from './PermissionsMatrixView';
 import { PlatformSettingsView } from './PlatformSettingsView';
 import { CourseCard } from '../courses/CourseCard';
@@ -286,6 +287,7 @@ const PAGE_META: Record<string, { title: string; description: string }> = {
   role_skills: { title: 'Skills by Role', description: 'Manage the skills employees need for each job role.' },
   skill_catalogue: { title: 'Skills Catalogue', description: 'Define the skills that employees develop through courses and lessons.' },
   users: { title: 'Users', description: 'Manage accounts, roles, and departments.' },
+  departments: { title: 'Manage Departments', description: 'Create departments and manage employee membership.' },
   permissions: { title: 'Permissions', description: 'Choose what each role is allowed to do.' },
   settings: { title: 'Settings', description: 'Platform-wide options and reminders.' }
 };
@@ -414,7 +416,7 @@ export const AdminSuite: React.FC<AdminSuiteProps> = ({
   } else if (activeInnerTab === 'users') {
     headerActions = (
       <>
-        <button className="as-btn as-btn--secondary" onClick={() => { setAddUserModalTab('dept'); setIsAddUserModalOpen(true); }}>
+        <button className="as-btn as-btn--secondary" onClick={() => setActiveInnerTab('departments')}>
           <Building size={16} /> Departments
         </button>
         <button className="as-btn as-btn--primary" onClick={() => { setAddUserModalTab('user'); setIsAddUserModalOpen(true); }}>
@@ -565,6 +567,7 @@ export const AdminSuite: React.FC<AdminSuiteProps> = ({
           handleDeleteUser={handleDeleteUser}
         />
       )}
+      {activeInnerTab === 'departments' && <DepartmentsManager users={users} onChanged={loadPlatformData} />}
 
       {/* PERMISSIONS MATRIX */}
       {activeInnerTab === 'permissions' && (
@@ -630,7 +633,7 @@ export const AdminSuite: React.FC<AdminSuiteProps> = ({
               <button type="button" className={`as-tab ${addUserModalTab === 'user' ? 'is-active' : ''}`} onClick={() => setAddUserModalTab('user')}>
                 <UserPlus size={15} /> New user
               </button>
-              <button type="button" className={`as-tab ${addUserModalTab === 'dept' ? 'is-active' : ''}`} onClick={() => setAddUserModalTab('dept')}>
+              <button type="button" className={`as-tab ${addUserModalTab === 'dept' ? 'is-active' : ''}`} onClick={() => { setIsAddUserModalOpen(false); setActiveInnerTab('departments'); }}>
                 <Building size={15} /> Departments ({departments.length})
               </button>
             </div>

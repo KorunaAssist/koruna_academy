@@ -85,6 +85,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeInnerTab = 'courses',
   userPerms: _userPerms
 }) => {
+  const [logoFlipped, setLogoFlipped] = React.useState(false);
+  React.useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setTimeout(() => setLogoFlipped(value => !value), 5000);
+    return () => window.clearTimeout(timer);
+  }, [logoFlipped]);
+  const flipBrand = <div className="koruna-life-brand">
+    <button type="button" className={`koruna-logo-flip${logoFlipped ? ' is-flipped' : ''}`} aria-label="Flip Koruna logo" aria-pressed={logoFlipped} onClick={() => setLogoFlipped(value => !value)}>
+      <span className="koruna-logo-flip-inner"><img className="koruna-logo-face" src="/logo_1.png" alt=""/><img className="koruna-logo-face koruna-logo-back" src="/koruna-logo.png" alt=""/></span>
+    </button>
+    <img className="koruna-life-wordmark" src="/textlogo.png" alt="Koruna"/>
+  </div>;
   const isAcademyMode = [
     'catalog',
     'catalog_courses',
@@ -111,27 +123,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <aside className={`koruna-sidebar ${isMobileSidebarOpen ? 'mobile-open' : ''}`}>
         <div className="koruna-sidebar-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}>
           {userSession.role === 'admin' && activeTab === 'admin_suite' ? (
-            <div
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }}
-              onClick={() => {
-                setStudyingCourse(null);
-                onTabChange('admin_suite');
-                setActiveInnerTab?.('overview');
-                setIsMobileSidebarOpen(false);
-              }}
-            >
-              <img
-                src="/Wkorunalogo.png"
-                alt="Koruna Academy Logo"
-                className="koruna-sidebar-logo-img"
-                onError={(e) => {
-                  const img = e.currentTarget;
-                  if (img.src.endsWith('/korunalogo.png')) {
-                    img.src = '/logo.svg';
-                  }
-                }}
-              />
-            </div>
+            flipBrand
           ) : userSession.role === 'trainer' && activeTab === 'admin_suite' ? (
             <div
               style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}
@@ -171,27 +163,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               />
             </div>
           ) : (
-            <div
-              style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}
-              onClick={() => {
-                setStudyingCourse(null);
-                onTabChange('dashboard');
-                setIsMobileSidebarOpen(false);
-              }}
-            >
-              <img
-                src="/Wkorunalogo.png"
-                alt="Koruna Life Logo"
-                className="koruna-sidebar-logo-img"
-                style={{ height: '72px', width: 'auto', display: 'block' }}
-                onError={(e) => {
-                  const img = e.currentTarget;
-                  if (img.src.endsWith('/korunalogo.png')) {
-                    img.src = '/logo.svg';
-                  }
-                }}
-              />
-            </div>
+            flipBrand
           )}
           <button className="koruna-sidebar-close-btn" onClick={() => setIsMobileSidebarOpen(false)} title="Close Menu">
             <X size={20} />

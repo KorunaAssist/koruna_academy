@@ -18,6 +18,7 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
   const [editing,setEditing] = useState(false);
+  const [deleteCandidate,setDeleteCandidate] = useState<CareerPath | null>(null);
   const [id,setId] = useState<string | undefined>();
   const [name,setName] = useState('');
   const [description,setDescription] = useState('');
@@ -138,10 +139,12 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
           <button className="lp-button" disabled={busy || path.stages.length>=20} onClick={() => {edit(path,path.status!=='draft');setStages([...structuredClone(path.stages),newStage()]);}}>Add Role{path.status!=='draft' ? ' in New Draft' : ''}</button>
           <button className="lp-button" disabled={busy} onClick={() => edit(path,true)}>Copy to New Draft</button>
           {path.status!=='archived' && <button className="lp-button" disabled={busy} onClick={() => archive(path.id)}>Archive</button>}
+          {path.status==='archived' && <button className="lp-button" disabled={busy} onClick={() => {setError('');setDeleteCandidate(path);}}>Permanently delete</button>}
         </div>
       </article>)}</div>
       {!owned.length && <div className="lp-empty cpa-empty"><GitBranch size={34}/><h3>Build the next step in their career</h3><p>Create your first career path with roles, courses, and skill targets.</p><button className="lp-button primary" disabled={busy || loading} onClick={() => edit()}><Plus size={16}/> Create career path</button></div>}
       {!!owned.length && !visible.length && <div className="lp-empty cpa-empty"><Search size={26}/><h3>No matching career paths</h3><p>Try a different search or status filter.</p><button className="lp-button" onClick={() => {setSearch('');setStatus('all');}}>Clear filters</button></div>}
     </>)}
+    {deleteCandidate && <div className="lp-overlay"><section className="lp-dialog lp-stack" role="dialog" aria-modal="true" aria-labelledby="career-delete-title"><h2 id="career-delete-title">Delete {deleteCandidate.name}?</h2><p>This permanently deletes the archived career path. It cannot be deleted while employees have it selected as a goal. Completed course progress is preserved.</p><div className="lp-actions"><button type="button" className="lp-button" disabled={busy} onClick={() => setDeleteCandidate(null)}>Cancel</button><button type="button" className="lp-button primary" disabled={busy} onClick={() => { void (async () => { setBusy(true);setError(''); try { await careerPathService.deleteArchived(deleteCandidate.id);setDeleteCandidate(null);setNotice('Archived career path deleted.');setRefresh(n => n+1); } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to delete career path.'); } finally {setBusy(false);} })(); }}>Permanently delete</button></div>{error && <p className="lp-alert" role="alert">{error}</p>}</section></div>}
   </section>;
 }

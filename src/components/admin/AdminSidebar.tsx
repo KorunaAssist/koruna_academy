@@ -50,6 +50,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: 'certificate_templates', label: 'Certificate Templates', icon: Award },
   { id: 'assignments', label: 'Assignments', icon: UserCheck },
   { id: 'users', label: 'User Directory', icon: Users },
+  { id: 'departments', label: 'Manage Departments', icon: Users },
   { id: 'permissions', label: 'Permissions Matrix', icon: Shield },
   { id: 'settings', label: 'Platform Settings', icon: Settings },
 ];
@@ -57,7 +58,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
 const NAV_GROUPS = [
   { id: 'insights', label: 'Overview & reports', items: ['overview', 'quiz_scores', 'feedback_reports', 'team_reports', 'view_reports', 'view_feedback'] },
   { id: 'learning', label: 'Learning & content', items: ['creator', 'create_courses', 'inventory', 'learning_paths', 'career_paths', 'skill_catalogue', 'document_inventory', 'certificate_templates', 'create_certificates'] },
-  { id: 'people', label: 'People & assignments', items: ['teams', 'assignments', 'users'] },
+  { id: 'people', label: 'People & assignments', items: ['teams', 'assignments', 'users', 'departments'] },
   { id: 'administration', label: 'Administration', items: ['permissions', 'settings'] },
 ];
 

@@ -910,6 +910,12 @@ export const dbService = {
   getDepartments(): Department[] {
     return getStorageItem<Department[]>('koruna_departments', DEFAULT_DEPARTMENTS);
   },
+  async loadDepartments(): Promise<Department[]> {
+    if (!isSupabaseConfigured()) return this.getDepartments();
+    const {data,error} = await supabase.from('departments').select('id,name').order('name');
+    if (error) return this.getDepartments();
+    return data || [];
+  },
   addDepartment(name: string): Department {
     const deps = this.getDepartments();
     const newDep: Department = {

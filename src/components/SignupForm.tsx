@@ -188,8 +188,6 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSignupSuccess, onNavig
           </div>
         </div>
 
-        <p className="koruna-login-subtitle" style={{ fontSize: '0.85rem' }}>New accounts start as employees. An administrator grants trainer or team leader access.</p>
-
         <div style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'flex-start', gap: '0.6rem', fontSize: '0.8rem', color: 'var(--koruna-text-secondary)' }}>
           <input
             type="checkbox"

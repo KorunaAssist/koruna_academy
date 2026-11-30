@@ -31,6 +31,7 @@ export const skillsService = {
     const { data,error } = await supabase.from('skills').update(changes).eq('id',id).select('id').single();
     check(error); if (!data) throw new Error('The skill update was not confirmed.');
   },
+  async deleteArchived(id: string) { configured(); const {error} = await supabase.rpc('delete_archived_skill',{p_id:id}); check(error); },
   async dashboard() {
     configured();
     const results = await Promise.allSettled([

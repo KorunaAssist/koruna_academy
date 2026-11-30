@@ -51,6 +51,7 @@ export const careerPathService = {
   async archive(id: string) {
     configured(); const {error} = await supabase.rpc('archive_career_path',{p_path_id:id}); check(error);
   },
+  async deleteArchived(id: string) { configured(); const {error} = await supabase.rpc('delete_archived_career_path',{p_id:id}); check(error); },
   async setGoal(id: string | null) {
     configured(); const {error} = await supabase.rpc('set_career_goal',{p_path_id:id}); check(error);
   },

@@ -26,7 +26,7 @@ export function ProfileView({ userSession, onProfileUpdated, onNavigate }: {
     const team = department.trim();
     if (!fullName || fullName.length > 100 || team.length > 100) {
       setError('Enter your name. Name and department must each be 100 characters or fewer.');
-      return;
+      return; 
     }
     setBusy(true);
     try {
