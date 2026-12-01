@@ -11,6 +11,7 @@ import { CourseCard, CourseBannerHeader } from '../courses/CourseCard';
 import { skillsService,type Skill } from '../../services/skills';
 import { courseSurveyService,type CourseSurvey,type SurveyQuestion } from '../../services/courseSurveys';
 import { LoadingModal } from '../LoadingModal';
+import type { CourseVisibility } from '../../services/courseVisibility';
 
 export interface ContentCreatorViewProps {
   userSession?: UserSessionData;
@@ -46,7 +47,7 @@ export interface ContentCreatorViewProps {
   setCourseQuiz: React.Dispatch<React.SetStateAction<QuizQuestion[]>>;
   courseModules: { id: string; title: string }[];
   setCourseModules: React.Dispatch<React.SetStateAction<{ id: string; title: string }[]>>;
-  handleSaveCourse: (e: React.FormEvent, survey?: CourseSurvey) => Promise<void>;
+  handleSaveCourse: (e: React.FormEvent, survey?: CourseSurvey, visibility?: CourseVisibility) => Promise<void>;
   resetCourseFormState: () => void;
   onOpenInventoryModal: () => void;
   addQuizQuestionField: () => void;
@@ -124,6 +125,44 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const saveInProgress = useRef(false);
+  const draftCourseId = useRef(`c-${crypto.randomUUID()}`);
+  const [visibilityAll, setVisibilityAll] = useState(true);
+  const [visibilityDepartments, setVisibilityDepartments] = useState<string[]>([]);
+  const [showVisibilityModal, setShowVisibilityModal] = useState(false);
+  const [draftVisibilityAll, setDraftVisibilityAll] = useState(true);
+  const [draftVisibilityDepartments, setDraftVisibilityDepartments] = useState<string[]>([]);
+  const [availableDepartments, setAvailableDepartments] = useState<{ id: string; name: string }[]>([]);
+  const [visibilityLoading, setVisibilityLoading] = useState(true);
+  const [visibilityError, setVisibilityError] = useState('');
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      setVisibilityLoading(true);
+      setVisibilityError('');
+      try {
+        if (!isSupabaseConfigured()) throw new Error('Connect Supabase to configure course visibility.');
+        const departments = await supabase.from('departments').select('id,name').order('name');
+        if (departments.error) throw departments.error;
+        let all = true;
+        let ids: string[] = [];
+        if (editingCourseId) {
+          const [course, links] = await Promise.all([
+            supabase.from('courses').select('all_departments').eq('id', editingCourseId).single(),
+            supabase.from('course_departments').select('department_id').eq('course_id', editingCourseId)
+          ]);
+          if (course.error) throw course.error;
+          if (links.error) throw links.error;
+          all = course.data.all_departments;
+          ids = (links.data || []).map(row => row.department_id);
+        }
+        if (active) { setAvailableDepartments(departments.data || []); setVisibilityAll(all); setVisibilityDepartments(ids); }
+      } catch (error) {
+        if (active) setVisibilityError(`Unable to load department visibility: ${error instanceof Error ? error.message : 'Check the database migration and try again.'}`);
+      } finally { if (active) setVisibilityLoading(false); }
+    };
+    void load();
+    return () => { active = false; };
+  }, [editingCourseId]);
   const publishDialogRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (confirmPublish) publishDialogRef.current?.showModal();
@@ -133,6 +172,11 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
   const requestPublish = (event: React.FormEvent) => {
     event.preventDefault();
     if (saveInProgress.current || isUploading || isCardImageUploading) return;
+    if (courseForm.contentType !== 'document' && (visibilityLoading || visibilityError || (!visibilityAll && !visibilityDepartments.length))) {
+      showToast(visibilityError || (visibilityLoading ? 'Department visibility is still loading.' : 'Select at least one department.'));
+      setTab('access');
+      return;
+    }
     if (!courseForm.title.trim() || !courseForm.code.trim()) {
       showToast('Course Title and Course Code are required.');
       setTab('details');
@@ -153,7 +197,8 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
     setConfirmPublish(false);
     setIsSaving(true);
     try {
-      await handleSaveCourse(event,survey);
+      await handleSaveCourse(event,survey, courseForm.contentType === 'document' ? undefined : { allDepartments: visibilityAll, departmentIds: visibilityDepartments, draftCourseId: draftCourseId.current });
+      draftCourseId.current = `c-${crypto.randomUUID()}`;
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Unable to finish saving the course. Please review and try again.');
     } finally {
@@ -941,6 +986,27 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
         {/* ===== ACCESS ===== */}
         {tab === 'access' && (
           <div className="cc-grid-access">
+            {!isDocument && <section className="cc-card" aria-labelledby="course-visibility-title">
+              <h3 id="course-visibility-title">Course visibility</h3>
+              <p className="cc-muted">Choose which departments this course is intended for. These settings are saved, but department access restrictions are not yet enforced.</p>
+              {visibilityLoading ? <p>Loading departments…</p> : visibilityError ? <p role="alert">{visibilityError}</p> : <>
+                <button type="button" className="cc-btn" onClick={() => { setDraftVisibilityAll(visibilityAll); setDraftVisibilityDepartments(visibilityDepartments); setShowVisibilityModal(true); }}>
+                  <Users size={15}/> {visibilityAll ? 'All departments' : `${visibilityDepartments.length} department${visibilityDepartments.length === 1 ? '' : 's'} selected`} <ChevronDown size={14}/>
+                </button>
+                {!visibilityAll && <p className="cc-muted">{availableDepartments.filter(department => visibilityDepartments.includes(department.id)).map(department => department.name).join(', ')}</p>}
+                {showVisibilityModal && <div className="cc-filter-modal" role="dialog" aria-modal="true" aria-labelledby="course-visibility-modal-title" onClick={() => setShowVisibilityModal(false)} onKeyDown={event => { if (event.key === 'Escape') setShowVisibilityModal(false); }}>
+                  <div className="cc-filter-modal-box" onClick={event => event.stopPropagation()}>
+                    <div className="cc-filter-modal-head"><div><h3 id="course-visibility-modal-title">Select departments</h3><p>Choose all departments or select one or more departments.</p></div><button type="button" className="cc-btn sm ghost" aria-label="Close department selection" onClick={() => setShowVisibilityModal(false)}><X size={16}/></button></div>
+                    <div className="cc-filter-group"><strong>Departments</strong><div className="cc-filter-chips" style={{maxHeight: '240px', overflowY: 'auto'}}>
+                      <button type="button" className={draftVisibilityAll ? 'selected' : ''} aria-pressed={draftVisibilityAll} onClick={() => setDraftVisibilityAll(true)}>All departments</button>
+                      {availableDepartments.map(department => <button type="button" key={department.id} className={!draftVisibilityAll && draftVisibilityDepartments.includes(department.id) ? 'selected' : ''} aria-pressed={!draftVisibilityAll && draftVisibilityDepartments.includes(department.id)} onClick={() => { setDraftVisibilityDepartments(current => draftVisibilityAll ? [department.id] : current.includes(department.id) ? current.filter(id => id !== department.id) : [...current, department.id]); setDraftVisibilityAll(false); }}>{department.name}</button>)}
+                      {!availableDepartments.length && <p className="cc-muted">No departments are available. Add a department first.</p>}
+                    </div>{!draftVisibilityAll && !draftVisibilityDepartments.length && <p className="cc-muted">Select at least one department or choose all departments.</p>}</div>
+                    <div className="cc-filter-modal-actions"><button type="button" className="cc-btn ghost" onClick={() => setShowVisibilityModal(false)}>Cancel</button><button type="button" className="cc-btn primary" disabled={!draftVisibilityAll && !draftVisibilityDepartments.length} onClick={() => { setVisibilityAll(draftVisibilityAll); setVisibilityDepartments(draftVisibilityDepartments); setShowVisibilityModal(false); }}>Apply selection</button></div>
+                  </div>
+                </div>}
+              </>}
+            </section>}
             <section className="cc-card cc-assign-card" aria-labelledby="assign-accounts-title">
               <div className="cc-assign-heading">
                 <div className="cc-skills-icon"><Users size={21}/></div>
@@ -984,7 +1050,7 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
               {showAssignmentFilters && <div className="cc-filter-modal" role="dialog" aria-modal="true" aria-labelledby="assignment-filter-title" onClick={() => setShowAssignmentFilters(false)}><div className="cc-filter-modal-box" onClick={event => event.stopPropagation()}>
                 <div className="cc-filter-modal-head"><div><h3 id="assignment-filter-title">Filter accounts</h3><p>Choose one or more roles and departments to show.</p></div><button type="button" className="cc-btn sm ghost" aria-label="Close filters" onClick={() => setShowAssignmentFilters(false)}><X size={16}/></button></div>
                 <div className="cc-filter-group"><strong>Role</strong><div className="cc-filter-chips">{([['employee','Employee'],['team_leader','Team Leader'],['trainer','Trainer'],['admin','Admin']] as const).map(([value,label]) => <button type="button" key={value} className={roleFilters.includes(value) ? 'selected' : ''} aria-pressed={roleFilters.includes(value)} onClick={() => setRoleFilters(current => current.includes(value) ? current.filter(item => item !== value) : [...current,value])}>{label}</button>)}</div></div>
-                <div className="cc-filter-group"><strong>Department</strong><div className="cc-filter-chips">{departments.map(department => <button type="button" key={department} className={deptFilters.includes(department) ? 'selected' : ''} aria-pressed={deptFilters.includes(department)} onClick={() => setDeptFilters(current => current.includes(department) ? current.filter(item => item !== department) : [...current,department])}>{department}</button>)}{!departments.length && <p className="cc-muted">No departments are available.</p>}</div></div>
+                <div className="cc-filter-group"><strong>Department</strong><p className="cc-muted">Filter the account list by one or more departments. Select the people to assign after closing this window.</p><div className="cc-filter-chips"><button type="button" className={!deptFilters.length ? 'selected' : ''} aria-pressed={!deptFilters.length} onClick={() => setDeptFilters([])}>All departments</button>{departments.map(department => <button type="button" key={department} className={deptFilters.includes(department) ? 'selected' : ''} aria-pressed={deptFilters.includes(department)} onClick={() => setDeptFilters(current => current.includes(department) ? current.filter(item => item !== department) : [...current,department])}>{department}</button>)}{!departments.length && <p className="cc-muted">No departments are available.</p>}</div></div>
                 <div className="cc-filter-modal-actions"><button type="button" className="cc-btn ghost" onClick={() => { setDeptFilters([]); setRoleFilters([]); }}>Clear filters</button><button type="button" className="cc-btn primary" onClick={() => setShowAssignmentFilters(false)}>Show accounts</button></div>
               </div></div>}
 
