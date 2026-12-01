@@ -1057,6 +1057,16 @@ body {
   object-fit: contain;
 }
 
+.koruna-life-brand { display: flex; align-items: center; gap: 0.65rem; min-width: 0; }
+.koruna-logo-flip { width: 56px; height: 56px; flex: none; padding: 0; border: 0; background: transparent; cursor: pointer; perspective: 600px; }
+.koruna-logo-flip:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 8px; }
+.koruna-logo-flip-inner { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .5s ease; }
+.koruna-logo-flip.is-flipped .koruna-logo-flip-inner { transform: rotateY(180deg); }
+.koruna-logo-face { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; backface-visibility: hidden; }
+.koruna-logo-back { transform: rotateY(180deg); }
+.koruna-life-wordmark { display: block; width: 112px; max-width: 100%; height: auto; object-fit: contain; }
+@media (prefers-reduced-motion: reduce) { .koruna-logo-flip-inner { transition: none; } }
+
 .koruna-sidebar-menu {
   flex: 1;
   padding: 1.55rem 1rem 0.85rem;
