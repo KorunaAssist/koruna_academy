@@ -31,7 +31,7 @@ const KorunaLogo: React.FC = () => {
 export const SignupForm: React.FC<SignupFormProps> = ({ onSignupSuccess, onNavigateLogin }) => {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const department = 'Software Engineering';
+  const department = '';
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [sendUpdates, setSendUpdates] = useState(true);
