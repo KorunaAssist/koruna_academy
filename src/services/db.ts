@@ -32,6 +32,8 @@ export interface CourseAssignment {
 
 export interface Course {
   id: string;
+  allDepartments?: boolean;
+  departmentIds?: string[];
   skillIds?: string[];
   createdBy?: string | null;
   title: string;
@@ -419,6 +421,7 @@ const mapDBCourse = (db: any): Course => {
 
   return {
     id: db.id,
+    allDepartments: db.all_departments !== false,
     createdBy: db.created_by ?? null,
     skillIds: db.skill_ids || [],
     title: db.title,
@@ -990,8 +993,12 @@ export const dbService = {
     let dbDocs: Course[] = [];
     let fetchedFromSupabase = false;
     const assignmentsMap: Record<string, CourseAssignment[]> = {};
+    const visibilityMap: Record<string, string[]> = {};
 
     if (isSupabaseConfigured()) {
+      const { data: visibilityData, error: visibilityError } = await supabase.from('course_departments').select('course_id,department_id');
+      if (visibilityError) throw new Error('Unable to load course department visibility.');
+      (visibilityData || []).forEach(row => { (visibilityMap[String(row.course_id)] ||= []).push(String(row.department_id)); });
       try {
         const { data, error } = await supabase
           .from('courses')
@@ -1051,6 +1058,7 @@ export const dbService = {
       // The canonical course row owns authorization, even for legacy document copies.
       [...dbDocs, ...dbCourses].forEach(c => {
         c.assignedUsers = assignmentsMap[c.id] || [];
+        c.departmentIds = visibilityMap[c.id] || [];
         courseMap.set(c.id, c);
       });
       return filterStaticSeeds(Array.from(courseMap.values()));
