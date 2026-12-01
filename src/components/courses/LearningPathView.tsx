@@ -22,10 +22,11 @@ export function LearningPathView({ userSession,courses = [],userProgress = [],on
   const [tab,setTab] = useState<'mine' | 'assigned' | 'explore'>('mine');
   const myEnrolments = data.enrolments.filter(e => e.user_id === userSession.id);
   const myVersions = myEnrolments.flatMap(e => data.versions.filter(v => v.id === e.version_id));
+  const departmentId = data.departments.find(department => department.name.trim().toLowerCase() === userSession.department?.trim().toLowerCase())?.id;
   const assignedVersions = myVersions.filter(v => myEnrolments.some(e => e.version_id === v.id && e.source === 'assigned'));
   const published = data.versions.filter(v => v.status === 'published' && !data.versions.some(other =>
     other.path_id === v.path_id && other.status === 'published' && other.version_number > v.version_number));
-  const discover = published.filter(v => !myEnrolments.some(e => e.path_id === v.path_id));
+  const discover = published.filter(v => (v.all_departments !== false || data.visibility.some(link => link.version_id === v.id && link.department_id === departmentId)) && !myEnrolments.some(e => e.path_id === v.path_id));
   const selected = [...myVersions,...discover].find(v => v.id === selectedId) || myVersions[0] || discover[0];
   const enrolment = myEnrolments.find(e => e.version_id === selected?.id);
   const pathProgress = data.progress.find(p => p.enrolment_id === enrolment?.id);
@@ -45,7 +46,7 @@ export function LearningPathView({ userSession,courses = [],userProgress = [],on
     const joined = myEnrolments.find(e => e.version_id === v.id);
     const progress = data.progress.find(p => p.enrolment_id === joined?.id);
     return <button className={`lp-roadmap-card ${selected?.id === v.id ? 'selected' : ''}`} key={v.id} onClick={() => setSelectedId(v.id)} aria-pressed={selected?.id === v.id}>
-      <div className="lp-toolbar"><span className="lp-path-icon"><Route size={23}/></span><span className="lp-badge">{joined ? (progress?.progress_percent === 100 ? 'Completed' : joined.source === 'assigned' ? 'Assigned' : 'In Progress') : 'Open to everyone'}</span></div>
+      <div className="lp-toolbar"><span className="lp-path-icon"><Route size={23}/></span><span className="lp-badge">{joined ? (progress?.progress_percent === 100 ? 'Completed' : joined.source === 'assigned' ? 'Assigned' : 'In Progress') : v.all_departments ? 'Open to everyone' : 'Your department'}</span></div>
       <h3>{v.name}</h3><p>{v.description || 'Follow a guided sequence of courses.'}</p>
       <small>{data.courses.filter(c => c.version_id === v.id).length} courses · Version {v.version_number}{v.status === 'archived' ? ' · Archived' : ''}</small>
       {joined && <><progress aria-label={`${v.name} progress`} max={100} value={progress?.progress_percent || 0}/><strong>{progress?.progress_percent || 0}% complete</strong></>}

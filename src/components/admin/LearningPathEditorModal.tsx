@@ -11,6 +11,8 @@ export interface LearningPathEditor {
   description: string;
   courses: { course_id: string; required: boolean }[];
   prerequisites: Record<string, string[]>;
+  allDepartments: boolean;
+  departmentIds: string[];
 }
 
 interface LearningPathEditorModalProps {
@@ -19,14 +21,19 @@ interface LearningPathEditorModalProps {
   userSession: UserSessionData;
   busy: boolean;
   actionError: string;
+  departments: { id: string; name: string }[];
   onChange: (editor: LearningPathEditor) => void;
   onSave: (publish: boolean) => Promise<void>;
   onClose: () => void;
 }
 
-export function LearningPathEditorModal({ editor, courses, userSession, busy, actionError, onChange: setEditor, onSave: save, onClose }: LearningPathEditorModalProps) {
+export function LearningPathEditorModal({ editor, courses, userSession, busy, actionError, departments, onChange: setEditor, onSave: save, onClose }: LearningPathEditorModalProps) {
   const [courseSearch, setCourseSearch] = useState('');
-  const availableCourses = courses.filter(course => !editor.courses.some(row => row.course_id === course.id) && course.title.toLowerCase().includes(courseSearch.toLowerCase()));
+  const [selectionAll, setSelectionAll] = useState(true);
+  const [selectionIds, setSelectionIds] = useState<string[]>([]);
+  const visibilityDialogRef = useRef<HTMLDialogElement>(null);
+  const compatible = (course: Course) => course.allDepartments !== false || (!editor.allDepartments && editor.departmentIds.every(id => course.departmentIds?.includes(id)));
+  const availableCourses = courses.filter(course => compatible(course) && !editor.courses.some(row => row.course_id === course.id) && course.title.toLowerCase().includes(courseSearch.toLowerCase()));
   const requiredCount = editor.courses.filter(course => course.required).length;
   const title = (id: string) => courses.find(course => course.id === id)?.title || id;
   const editorDialogRef = useRef<HTMLDialogElement>(null);
@@ -65,6 +72,7 @@ export function LearningPathEditorModal({ editor, courses, userSession, busy, ac
         <div className="lpe-details-fields">
         <label className="lp-field">Learning path name<input autoFocus required value={editor.name} placeholder="e.g. Mortgage Processing Essentials" onChange={e => setEditor({ ...editor,name: e.target.value })}/></label>
         <label className="lp-field">Description <span className="lpe-optional">Optional</span><textarea rows={3} placeholder="What will learners achieve by completing this path?" value={editor.description} onChange={e => setEditor({ ...editor,description: e.target.value })}/></label>
+        <div className="lp-field">Department visibility <button type="button" className="lp-button" onClick={() => { setSelectionAll(editor.allDepartments); setSelectionIds(editor.departmentIds); visibilityDialogRef.current?.showModal(); }}>{editor.allDepartments ? 'All departments' : `${editor.departmentIds.length} departments selected`}</button><small className="lp-muted">Courses must be shared with every department selected for the learning path.</small></div>
         </div></section>
         <div className="lpe-section-heading lpe-curriculum-heading"><span className="lpe-section-number">02</span><div><h3>Build the curriculum</h3><p>Add courses from the library and arrange the learning sequence.</p></div><span className="lpe-required-count">{requiredCount} required · {editor.courses.length - requiredCount} optional</span></div>
         <div className="lp-columns">
@@ -86,6 +94,7 @@ export function LearningPathEditorModal({ editor, courses, userSession, busy, ac
                   <button type="button" className="lp-icon" aria-label={`Remove ${title(row.course_id)}`} onClick={() => setEditor({ ...editor,courses: editor.courses.filter(c => c.course_id !== row.course_id) })}><X size={16}/></button>
                 </div></div>
                 <label className="lp-check"><input type="checkbox" checked={row.required} onChange={e => setEditor({ ...editor,courses: editor.courses.map(c => c.course_id === row.course_id ? { ...c,required: e.target.checked } : c) })}/> Required for roadmap completion</label>
+                {course && !compatible(course) && <p className="lp-alert">This course is not shared with all selected departments. Update its visibility or remove it before publishing.</p>}
                 <details><summary><LockKeyhole size={13}/> Prerequisites <span>{(editor.prerequisites[row.course_id] || []).length}</span></summary>
                   <p className="lp-muted">These requirements apply to this course everywhere it appears. {editable ? 'Choose the courses that must be completed first.' : 'Only the course owner or an admin can edit them.'}</p>
                   <div className="lp-picker">{courses.filter(c => c.id !== row.course_id).map(c => <label className="lp-check" key={c.id}><input type="checkbox" disabled={!editable}
@@ -99,9 +108,14 @@ export function LearningPathEditorModal({ editor, courses, userSession, busy, ac
           </div>
         </div>
         </div>
-        <footer className="lp-actions lpa-editor-footer"><span className="lpe-publish-note"><Globe size={17}/><span><strong>Ready to share?</strong><small>Publishing makes this path available to every employee.</small></span></span><button type="submit" className="lp-button"><Save size={15}/>{busy ? 'Saving…' : 'Save draft'}</button><button type="button" className="lp-button primary" onClick={() => void save(true)}>Publish learning path <ArrowRight size={15}/></button></footer>
+        <footer className="lp-actions lpa-editor-footer"><span className="lpe-publish-note"><Globe size={17}/><span><strong>Ready to share?</strong><small>Publishing shares this path with the selected departments.</small></span></span><button type="submit" className="lp-button"><Save size={15}/>{busy ? 'Saving…' : 'Save draft'}</button><button type="button" className="lp-button primary" onClick={() => void save(true)}>Publish learning path <ArrowRight size={15}/></button></footer>
       </fieldset>
     </form>
+    <dialog ref={visibilityDialogRef} className="lpe-close-confirmation" aria-labelledby="path-department-title" onCancel={event => event.stopPropagation()}>
+      <h3 id="path-department-title">Select departments</h3><p>Choose all departments or select one or more.</p>
+      <div className="lp-actions" style={{flexWrap:'wrap', maxHeight:240, overflowY:'auto'}}><button type="button" className={`lp-button ${selectionAll ? 'primary' : ''}`} aria-pressed={selectionAll} onClick={() => setSelectionAll(true)}>All departments</button>{departments.map(department => <button type="button" key={department.id} className={`lp-button ${!selectionAll && selectionIds.includes(department.id) ? 'primary' : ''}`} aria-pressed={!selectionAll && selectionIds.includes(department.id)} onClick={() => { setSelectionIds(current => selectionAll ? [department.id] : current.includes(department.id) ? current.filter(id => id !== department.id) : [...current,department.id]); setSelectionAll(false); }}>{department.name}</button>)}</div>
+      <div className="lp-actions"><button type="button" className="lp-button" onClick={() => visibilityDialogRef.current?.close()}>Cancel</button><button type="button" className="lp-button primary" disabled={!selectionAll && !selectionIds.length} onClick={() => { setEditor({...editor,allDepartments:selectionAll,departmentIds:selectionIds}); visibilityDialogRef.current?.close(); }}>Apply selection</button></div>
+    </dialog>
     <dialog ref={closeConfirmationRef} className="lpe-close-confirmation" aria-labelledby="lpe-close-title" aria-describedby="lpe-close-description" onCancel={event => event.stopPropagation()}>
       <span className="lpe-close-icon"><AlertTriangle size={24}/></span>
       <h3 id="lpe-close-title">Discard unsaved changes?</h3>
