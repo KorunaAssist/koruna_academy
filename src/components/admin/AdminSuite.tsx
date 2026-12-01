@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { UserSessionData, UserRole } from '../../services/auth';
 import type { CourseSurvey } from '../../services/courseSurveys';
+import type { CourseVisibility } from '../../services/courseVisibility';
 import { dbService, type Course, type QuizQuestion, type Department, type SystemSettings, type RolePermissions, type DatabaseUser } from '../../services/db';
 import { ContentCreatorView } from './ContentCreatorView';
 import { AdminOverviewView } from './AdminOverviewView';
@@ -62,7 +63,7 @@ interface AdminSuiteProps {
   setAdminUserForm: React.Dispatch<React.SetStateAction<any>>;
   newDeptName: string;
   setNewDeptName: React.Dispatch<React.SetStateAction<string>>;
-  handleSaveCourse: (e: React.FormEvent, survey?: CourseSurvey) => Promise<void>;
+  handleSaveCourse: (e: React.FormEvent, survey?: CourseSurvey, visibility?: CourseVisibility) => Promise<void>;
   handleStartEditCourse: (course: Course) => void;
   handleDeleteCourse: (courseId: string) => Promise<void>;
   handleAssignCourse: (courseId: string, userEmail: string) => Promise<void>;
