@@ -37,7 +37,7 @@ export function LearningPathsManager({ userSession,courses,users }: { userSessio
   const open = (version: PathVersion | null, source: PathData = data) => {
     const prerequisites: Record<string,string[]> = {};
     for (const edge of source.prerequisites) (prerequisites[edge.course_id] ||= []).push(edge.prerequisite_course_id);
-    setEditor({ versionId: version?.id || null,name: version?.name || '',description: version?.description || '',
+    setEditor({ versionId: version?.id || null,name: version?.name || '',description: version?.description || '', allDepartments: version?.all_departments !== false, departmentIds: source.visibility.filter(link => link.version_id === version?.id).map(link => link.department_id),
       courses: source.courses.filter(c => c.version_id === version?.id).sort((a,b) => a.position-b.position)
         .map(c => ({ course_id: c.course_id,required: c.required })),prerequisites });
     setMessage(''); setActionError('');
@@ -50,7 +50,9 @@ export function LearningPathsManager({ userSession,courses,users }: { userSessio
   const save = (publish: boolean) => run(async () => {
     if (!editor) return;
     if (!editor.name.trim()) throw new Error('Enter a roadmap name.');
+    if (!editor.allDepartments && !editor.departmentIds.length) throw new Error('Select at least one department.');
     if (publish && !editor.courses.some(c => c.required)) throw new Error('Add at least one required course before publishing.');
+    if (publish && editor.courses.some(row => { const course = courses.find(c => c.id === row.course_id); return !course || (course.allDepartments === false && (editor.allDepartments || editor.departmentIds.some(id => !course.departmentIds?.includes(id)))); })) throw new Error('Every course must be shared with all departments selected for this learning path.');
     const versionId = await learningPathService.saveDraft({ name: editor.name,description: editor.description,
       versionId: editor.versionId,courses: editor.courses,
       prerequisites: editor.courses.filter(row => {
@@ -59,9 +61,10 @@ export function LearningPathsManager({ userSession,courses,users }: { userSessio
       }).map(row => ({ course_id: row.course_id,prerequisite_course_ids: editor.prerequisites[row.course_id] || [] })) });
     // Retain the saved ID even if a later publish request fails; retry edits the draft.
     setEditor(previous => previous ? { ...previous,versionId } : null);
+    await learningPathService.setVisibility(versionId, editor.allDepartments, editor.departmentIds);
     if (publish) await learningPathService.setStatus(versionId,'published');
     await reload(); setEditor(null);
-    setMessage(publish ? 'Roadmap published. All employees can now browse and join it.' : 'Draft saved. It is visible to its creator and admins.');
+    setMessage(publish ? 'Roadmap published for its selected departments.' : 'Draft saved. It is visible to its creator and admins.');
   });
   return <section className="lp-workspace lpa" aria-label="Manage learning paths">
     <header className="lpa-heading"><div><span className="lp-eyebrow">LEARNING MANAGEMENT</span><h1>Learning paths</h1><p>Turn individual courses into a clear journey of growth.</p></div>
@@ -77,7 +80,7 @@ export function LearningPathsManager({ userSession,courses,users }: { userSessio
     {actionError && !editor && <p className="lp-alert" role="alert">{actionError}</p>}
     {message && <p className="lp-notice" role="status">{message}</p>}
     {editor && <LearningPathEditorModal
-      editor={editor} courses={courses} userSession={userSession}
+      editor={editor} courses={courses} userSession={userSession} departments={data.departments}
       busy={busy} actionError={actionError} onChange={setEditor} onSave={save}
       onClose={() => { setEditor(null); setActionError(''); }}
     />}
