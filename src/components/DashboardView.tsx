@@ -34,6 +34,7 @@ import { learningPathService } from '../services/learningPaths';
 import { isCourseAssigned } from '../services/courseAccess';
 import { missingPrerequisites } from '../services/learningPathRules';
 import { courseSurveyService,type CourseSurvey } from '../services/courseSurveys';
+import { saveCourseVisibility, type CourseVisibility } from '../services/courseVisibility';
 
 interface DashboardViewProps {
   userSession: UserSessionData;
@@ -53,6 +54,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const activeTab = safeTab(userSession.role, requestedTab);
   // --- CORE SYSTEM STATE ---
   const [courses, setCourses] = useState<Course[]>([]);
+  const [enrolledPathCourseIds, setEnrolledPathCourseIds] = useState<string[]>([]);
   const [userProgress, setUserProgress] = useState<UserProgress[]>([]);
   const [teamProgress, setTeamProgress] = useState<Record<string, UserProgress[]>>({});
   const [, setBadges] = useState<Badge[]>([]);
@@ -247,6 +249,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     try {
       const loadedCourses = await dbService.getCourses();
       const loadedProgress = await dbService.getUserProgress(userSession.email);
+      const pathCourseIds = userSession.id ? await learningPathService.enrolledCourseIds(userSession.id) : [];
       const loadedBadges = await dbService.getUserBadges(userSession.email);
       const loadedUsers = await dbService.getUsers();
       const loadedDeps = await dbService.loadDepartments();
@@ -255,6 +258,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       const loadedNotifs = await dbService.getNotifications(userSession.email);
 
       setCourses(loadedCourses);
+      setEnrolledPathCourseIds(pathCourseIds);
       setUserProgress(loadedProgress);
       setBadges(loadedBadges);
       setUsers(loadedUsers);
@@ -394,16 +398,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const getCourseLob = (course: Course) => course.category.trim() || 'Uncategorized';
 
-  const catalogueLobs = ['All', ...Array.from(new Set(courses.map(getCourseLob)))
-    .filter(category => category !== 'All').sort((a, b) => a.localeCompare(b))];
-
-  // Filter catalog courses
-  const filteredCourses = courses.filter(c =>
-    c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.code.toLowerCase().includes(searchQuery.toLowerCase())
-  ).filter(c => selectedCatalogueLob === 'All' || getCourseLob(c) === selectedCatalogueLob);
-
   const activeUserEmail = userSession.email.toLowerCase();
   const currentUserProgress = userProgress.filter((progress) => (
     !progress.userEmail || progress.userEmail.toLowerCase().trim() === activeUserEmail
@@ -412,6 +406,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const account = accounts.find(user => user.email.trim().toLowerCase() === userSession.email.trim().toLowerCase());
     return isCourseAssigned(course, [userSession.email, userSession.id || '', account?.id || '', String(account?.userId || '')], progress);
   }
+  const currentDepartment = users.find(user => user.email.trim().toLowerCase() === activeUserEmail)?.department || userSession.department;
+  const currentDepartmentId = departments.find(department => department.name.trim().toLowerCase() === currentDepartment?.trim().toLowerCase())?.id;
+  const isSharedWithCurrentUser = (course: Course) => course.allDepartments !== false || Boolean(currentDepartmentId && course.departmentIds?.includes(currentDepartmentId));
+  const canTakeCourse = (course: Course, progress = userProgress) => isSharedWithCurrentUser(course) || isAssignedToCurrentUser(course, progress) || enrolledPathCourseIds.includes(course.id) || progress.some(item => item.courseId === course.id && item.progressPercent >= 100 && item.userEmail.trim().toLowerCase() === activeUserEmail);
+  const learnerCourses = courses.filter(course => canTakeCourse(course));
+  const catalogueLobs = ['All', ...Array.from(new Set(learnerCourses.map(getCourseLob)))
+    .filter(category => category !== 'All').sort((a, b) => a.localeCompare(b))];
+  const filteredCourses = learnerCourses.filter(c =>
+    c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    c.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    c.code.toLowerCase().includes(searchQuery.toLowerCase())
+  ).filter(c => selectedCatalogueLob === 'All' || getCourseLob(c) === selectedCatalogueLob);
   const catalogueSections = [
     { title: 'Assigned Courses', courses: filteredCourses.filter(course => isAssignedToCurrentUser(course) && !currentUserProgress.some(p => p.courseId === course.id && p.progressPercent >= 100)) },
     { title: 'Done Courses', courses: filteredCourses.filter(course => currentUserProgress.some(p => p.courseId === course.id && p.progressPercent >= 100)) },
@@ -441,8 +447,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         setViewingCertificate(null);
         return;
       }
-      if (!isAssignedToCurrentUser(course, progressList)) {
-        showToast('This course has not been assigned to you.');
+      if (!canTakeCourse(course, progressList)) {
+        showToast('This course is not available to your department.');
         return;
       }
       const prerequisites = await learningPathService.prerequisites();
@@ -729,7 +735,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   // TRAINER EVENTS
   // ==========================================
 
-  const handleSaveCourse = async (e: React.FormEvent, survey?: CourseSurvey) => {
+  const handleSaveCourse = async (e: React.FormEvent, survey?: CourseSurvey, visibility?: CourseVisibility) => {
     e.preventDefault();
     if (!can(userSession.role, 'editCourses') || (editingCourseId && !canManageCourse(userSession.role, userSession.id, courses.find(c => c.id === editingCourseId)?.createdBy))) {
       showToast('You do not have permission to edit this course.');
@@ -774,7 +780,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     let saved: Course;
     try {
       saved = await dbService.saveCourse({
-        id: editingCourseId || `c-${Date.now()}`,
+        id: editingCourseId || visibility?.draftCourseId || `c-${Date.now()}`,
         createdBy: selectedCreatorId,
         title: courseForm.title,
         category: courseForm.category,
@@ -795,8 +801,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         skillIds: isDocument ? [] : courseForm.skillIds || []
       });
 
+      if (visibility) await saveCourseVisibility(saved.id, visibility);
       if (survey) await courseSurveyService.save(saved.id,survey);
-    } catch (error) { showToast(error instanceof Error ? error.message : 'Unable to save the course.'); return; }
+    } catch (error) { throw error instanceof Error ? error : new Error('Unable to save the course. Please try again.'); }
 
     // Process assignments
     const employees = users.filter(u => Boolean(u.email));
@@ -1243,7 +1250,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 key={activeTab}
                 view={activeTab === 'my_courses' ? 'my_courses' : 'dashboard'}
                 userSession={userSession}
-                courses={courses}
+                courses={learnerCourses}
                 users={users}
                 userProgress={userProgress}
                 onStartStudy={handleStartStudy}
@@ -1277,7 +1284,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       </span>
                     </h2>
                     <p style={{ color: 'var(--koruna-text-muted)', fontSize: '0.9rem' }}>
-                      Browse all available training across every department.
+                      Browse training available to your department and courses assigned to you.
                     </p>
                   </div>
                   {userPerms?.editCourses && (
@@ -1318,7 +1325,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <div role="tablist" aria-label="Filter courses by category" style={{ display: 'flex', alignItems: 'flex-end', gap: '0.7rem', flexWrap: 'wrap', paddingTop: '7px' }}>
                     {catalogueLobs.map((lob) => {
                       const selected = selectedCatalogueLob === lob;
-                      const count = lob === 'All' ? courses.length : courses.filter((course) => getCourseLob(course) === lob).length;
+                      const count = lob === 'All' ? learnerCourses.length : learnerCourses.filter((course) => getCourseLob(course) === lob).length;
                       return (
                         <button
                           key={lob}
@@ -1355,6 +1362,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       const prog = currentUserProgress.find(p => p.courseId === c.id);
                       const isEnrolled = !!prog;
                       const isAssigned = isAssignedToCurrentUser(c);
+                      const canStart = canTakeCourse(c);
                       if (catalogueView === 'list') {
                         const progress = prog?.progressPercent ?? 0;
                         return (
@@ -1368,7 +1376,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               <div style={{ height: '6px', borderRadius: '999px', background: '#e2e8f0', overflow: 'hidden' }}><div style={{ height: '100%', width: `${progress}%`, background: progress === 100 ? '#16a34a' : '#a31555' }} /></div>
                               <div style={{ marginTop: '0.3rem', color: '#64748b', fontSize: '0.75rem', fontWeight: 600 }}>{progress}% complete</div>
                             </div>
-                            <button type="button" className={progress > 0 && progress < 100 ? 'btn-catalogue-action-solid' : 'btn-catalogue-action-outline'} style={{ minWidth: '100px', opacity: isAssigned ? 1 : 0.55 }} disabled={!isAssigned} onClick={() => handleStartStudy(c)}>{!isAssigned ? 'Not Assigned' : progress === 100 ? 'Review' : progress > 0 ? 'Continue' : 'Start'}</button>
+                            <button type="button" className={progress > 0 && progress < 100 ? 'btn-catalogue-action-solid' : 'btn-catalogue-action-outline'} style={{ minWidth: '100px', opacity: canStart ? 1 : 0.55 }} disabled={!canStart} onClick={() => handleStartStudy(c)}>{!canStart ? 'Unavailable' : progress === 100 ? 'Review' : progress > 0 ? 'Continue' : 'Start'}</button>
                           </article>
                         );
                       }
@@ -1379,7 +1387,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           variant="catalogue"
                           isEnrolled={isEnrolled}
                           isAssigned={isAssigned}
-                          actionDisabled={!isAssigned}
+                          actionDisabled={!canStart}
                           percent={prog ? prog.progressPercent : 0}
                           isOverdue={prog ? prog.overdue : false}
                           onActionClick={() => handleStartStudy(c)}

@@ -1,6 +1,7 @@
 import { isSupabaseConfigured,supabase } from '../lib/supabase';
 
 export interface ReportOption { id: string; name: string }
+export interface ReportManager extends ReportOption { department: string }
 export interface ReportPerson extends ReportOption { email: string; department: string }
 export interface ReportCourse {
   course_id: string; title: string; code: string; percent: number; assigned: boolean;
@@ -21,7 +22,7 @@ export interface ReportPractical {
 export interface TeamReport {
   learners: ReportLearner[]; practicals: ReportPractical[]; assignment_learners: ReportPerson[];
   team_candidates: ReportPerson[];
-  assignable_courses: ReportOption[]; assignable_paths: ReportOption[]; managers: ReportOption[];
+  assignable_courses: ReportOption[]; assignable_paths: ReportOption[]; managers: ReportManager[];
   team_members: { manager_id: string; member_id: string }[]; generated_at: string;
 }
 export const emptyTeamReport: TeamReport = { learners: [],practicals: [],assignment_learners: [],team_candidates: [],assignable_courses: [],assignable_paths: [],managers: [],team_members: [],generated_at: '' };
@@ -42,7 +43,14 @@ export const teamReportsService = {
     const [report,directory] = results.map(result => result.status==='fulfilled' ? result.value : null);
     const result = report;
     if (!result || !directory) throw new Error('The report could not be loaded.');
-    return { ...result,team_candidates: directory.candidates,managers: directory.managers,team_members: directory.team_members } as TeamReport;
+    return {
+      ...result,
+      team_candidates: directory.candidates,
+      managers: directory.managers,
+      team_members: directory.team_members,
+      assignable_courses: directory.assignable_courses || result.assignable_courses,
+      assignable_paths: directory.assignable_paths || result.assignable_paths
+    } as TeamReport;
   },
   async assign(userId: string,kind: 'course' | 'path',itemId: string,dueAt?: string,remove = false) {
     await rpc('assign_team_training',{ p_user_id: userId,p_kind: kind,p_item_id: itemId,p_due_at: dueAt || null,p_remove: remove });

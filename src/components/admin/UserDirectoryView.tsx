@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { Search, Trash2 } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Search, Trash2, SlidersHorizontal, X, Check } from 'lucide-react';
 import type { DatabaseUser, Department } from '../../services/db';
 import type { UserRole } from '../../services/auth';
 import { getTrainerSignature, readSignatureFile, saveTrainerSignature } from '../../services/trainerSignatures';
+import './userDirectoryFilters.css';
 
 function SignatureEditor({ user }: { user: DatabaseUser }) {
   const [image, setImage] = useState<string | null>(null);
@@ -53,29 +54,47 @@ export const UserDirectoryView: React.FC<UserDirectoryViewProps> = ({
   handleDeleteUser,
 }) => {
   const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [roleFilters, setRoleFilters] = useState<UserRole[]>([]);
+  const [departmentFilters, setDepartmentFilters] = useState<string[]>([]);
+  const noDepartmentFilter = '__no_department__';
+  const filterDialog = useRef<HTMLDialogElement>(null);
+  const roles: {value: UserRole; label: string}[] = [{value:'employee',label:'Employee'},{value:'trainer',label:'Trainer'},{value:'team_leader',label:'Team Leader'},{value:'admin',label:'Admin'}];
+  const filterDepartments = Array.from(new Set([...departments.map(department => department.name), ...users.map(user => user.department).filter(Boolean)])).sort((a,b) => a.localeCompare(b));
+  const toggle = <T,>(values: T[], value: T) => values.includes(value) ? values.filter(item => item !== value) : [...values,value];
 
   const q = (s: string) => s.toLowerCase();
   const filteredUsers = users.filter(u => {
     const term = q(userSearchQuery);
-    return q(u.name).includes(term) || q(u.email).includes(term) || q(u.department || '').includes(term) || q(u.role).includes(term);
+    const matchesSearch = q(u.name).includes(term) || q(u.email).includes(term) || q(u.department || '').includes(term) || q(u.role).includes(term);
+    const department = u.department?.trim() || '';
+    return matchesSearch && (!roleFilters.length || roleFilters.includes(u.role)) && (!departmentFilters.length || departmentFilters.includes(department) || (!department && departmentFilters.includes(noDepartmentFilter)));
   });
 
   return (
     <div className="as-card">
       <div className="as-card-head">
-        <h3 className="as-card-title">All users ({users.length})</h3>
+        <h3 className="as-card-title">All users ({filteredUsers.length}{filteredUsers.length !== users.length ? ` of ${users.length}` : ''})</h3>
+        <div className="ud-toolbar">
         <div className="as-search">
           <Search size={15} />
           <input
             type="text"
             className="as-input"
-            placeholder="Search by name, email, or role"
-            aria-label="Search by name, email, or role"
+            placeholder="Search by name, email, department, or role"
+            aria-label="Search by name, email, department, or role"
             value={userSearchQuery}
             onChange={(e) => setUserSearchQuery(e.target.value)}
           />
         </div>
+        <button type="button" className="as-btn ud-filter-button" onClick={() => filterDialog.current?.showModal()}><SlidersHorizontal size={15}/> Filter users{roleFilters.length + departmentFilters.length > 0 && <span>{roleFilters.length + departmentFilters.length}</span>}</button>
+        </div>
       </div>
+      <dialog ref={filterDialog} className="ud-filter-dialog" aria-labelledby="ud-filter-title" aria-describedby="ud-filter-description">
+        <div className="ud-filter-header"><div><h3 id="ud-filter-title">Filter users</h3><p id="ud-filter-description">Choose one or more roles and departments.</p></div><button type="button" className="ud-filter-close" aria-label="Close filters" onClick={() => filterDialog.current?.close()}><X size={18}/></button></div>
+        <div className="ud-filter-content"><section><strong>Role</strong><div className="ud-filter-chips"><button type="button" className={!roleFilters.length ? 'selected' : ''} aria-pressed={!roleFilters.length} onClick={() => setRoleFilters([])}>All roles</button>{roles.map(role => <button type="button" key={role.value} className={roleFilters.includes(role.value) ? 'selected' : ''} aria-pressed={roleFilters.includes(role.value)} onClick={() => setRoleFilters(current => toggle(current,role.value))}>{roleFilters.includes(role.value) && <Check size={13}/>} {role.label}</button>)}</div></section>
+        <section><strong>Department</strong><div className="ud-filter-chips"><button type="button" className={!departmentFilters.length ? 'selected' : ''} aria-pressed={!departmentFilters.length} onClick={() => setDepartmentFilters([])}>All departments</button><button type="button" className={departmentFilters.includes(noDepartmentFilter) ? 'selected' : ''} aria-pressed={departmentFilters.includes(noDepartmentFilter)} onClick={() => setDepartmentFilters(current => toggle(current,noDepartmentFilter))}>{departmentFilters.includes(noDepartmentFilter) && <Check size={13}/>} No department yet</button>{filterDepartments.map(department => <button type="button" key={department} className={departmentFilters.includes(department) ? 'selected' : ''} aria-pressed={departmentFilters.includes(department)} onClick={() => setDepartmentFilters(current => toggle(current,department))}>{departmentFilters.includes(department) && <Check size={13}/>} {department}</button>)}</div></section></div>
+        <div className="ud-filter-actions"><button type="button" className="as-btn" onClick={() => {setRoleFilters([]);setDepartmentFilters([]);}}>Clear filters</button><button type="button" className="as-btn ud-filter-done" onClick={() => filterDialog.current?.close()}>Show users</button></div>
+      </dialog>
       <div className="as-table-wrap">
         <table className="as-table">
           <thead>
@@ -114,6 +133,7 @@ export const UserDirectoryView: React.FC<UserDirectoryViewProps> = ({
                     value={u.department || ''}
                     onChange={(e) => handleUpdateUserDept(u.email, e.target.value)}
                   >
+                    <option value="">No department yet</option>
                     {departments.map(d => (
                       <option key={d.id} value={d.name}>{d.name}</option>
                     ))}
@@ -134,7 +154,7 @@ export const UserDirectoryView: React.FC<UserDirectoryViewProps> = ({
               </tr>
             ))}
             {filteredUsers.length === 0 && (
-              <tr><td colSpan={5} className="as-center as-cell-sub" style={{ padding: '2rem' }}>No users match “{userSearchQuery}”.</td></tr>
+              <tr><td colSpan={5} className="as-center as-cell-sub" style={{ padding: '2rem' }}>No users match your search and filters.</td></tr>
             )}
           </tbody>
         </table>

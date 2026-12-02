@@ -40,7 +40,7 @@ async function getSessionDataFromSupabaseUser(user: User): Promise<UserSessionDa
     name: profile?.full_name || metadata.full_name || user.email?.split('@')[0] || 'User',
     role,
     email: user.email || '',
-    department: profile?.department || metadata.department
+    department: profile?.department ?? metadata.department
   };
 }
 
@@ -289,7 +289,7 @@ export async function signInWithSSO(
     const name = metadata?.fullName || (provider === 'google' ? 'Google Learner' : 'Jordan Taylor (SSO)');
     const role: UserRole = 'employee';
     const email = metadata?.email || (provider === 'google' ? 'google.user@koruna.com' : 'jordan.taylor@koruna.com');
-    const department = metadata?.department || 'Software Engineering';
+    const department = metadata?.department || '';
 
     return {
       success: true,

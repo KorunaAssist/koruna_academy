@@ -1,10 +1,10 @@
-import { useEffect,useState } from 'react';
+import { useEffect,useRef,useState } from 'react';
 import type { FormEvent } from 'react';
-import { GitBranch, Plus, Search, ShieldCheck, FileEdit, Layers } from 'lucide-react';
+import { GitBranch, Plus, Search, ShieldCheck, FileEdit, Layers, Users, ChevronDown, Check, X } from 'lucide-react';
 import './careerPathsManager.css';
 import type { UserSessionData } from '../../services/auth';
 import type { Course } from '../../services/db';
-import { careerPathService,loadCareerWorkspace,type CareerPath,type CareerStage,type CareerWorkspace } from '../../services/careerPaths';
+import { careerPathService,loadCareerWorkspace,loadCareerSupportingData,type CareerPath,type CareerStage,type CareerWorkspace } from '../../services/careerPaths';
 import '../courses/learningPaths.css';
 import '../career/careerPaths.css';
 
@@ -23,6 +23,11 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
   const [name,setName] = useState('');
   const [description,setDescription] = useState('');
   const [stages,setStages] = useState<CareerStage[]>([]);
+  const [allDepartments,setAllDepartments] = useState(true);
+  const [departmentIds,setDepartmentIds] = useState<string[]>([]);
+  const [selectionAll,setSelectionAll] = useState(true);
+  const [selectionIds,setSelectionIds] = useState<string[]>([]);
+  const visibilityDialog = useRef<HTMLDialogElement>(null);
   const [status,setStatus] = useState('all');
   const [search,setSearch] = useState('');
   const [courseSearch,setCourseSearch] = useState<Record<string,string>>({});
@@ -30,7 +35,7 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
     if (!canManage) return;
     let active=true;
     setLoading(true);
-    loadCareerWorkspace().then(value => {if (active) {setData(value);setError('');}})
+    Promise.all([loadCareerWorkspace(),loadCareerSupportingData()]).then(([value,support]) => {if (active) {setData({...value,...support});setError('');}})
       .catch(reason => {if (active) setError(reason instanceof Error ? reason.message : 'Unable to load career paths.');})
       .finally(() => {if (active) setLoading(false);});
     return () => {active=false;};
@@ -39,10 +44,16 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
   const owned = data?.paths.filter(path => userSession.role==='admin' || path.created_by===userSession.id) || [];
   const edit = (path?: CareerPath,copy=false) => {
     setId(copy ? undefined : path?.id);setName(path?.name || '');setDescription(path?.description || '');
+    setAllDepartments(path?.all_departments !== false);setDepartmentIds(path ? data?.visibility.filter(link => link.career_path_id===path.id).map(link => link.department_id) || [] : []);
     setStages(path ? structuredClone(path.stages) : [newStage()]);setCourseSearch({});setEditing(true);setError('');setNotice('');
   };
   const updateStage = (index: number,changes: Partial<CareerStage>) => setStages(rows => rows.map((row,i) => i===index ? {...row,...changes} : row));
   const toggle = (values: string[],value: string) => values.includes(value) ? values.filter(id => id!==value) : [...values,value];
+  const compatibleCourse = (course: Course) => course.allDepartments !== false || (!allDepartments && departmentIds.every(dept => course.departmentIds?.includes(dept)));
+  const compatibleRoadmap = (versionId: string) => {
+    const version = data?.roadmaps.versions.find(item => item.id===versionId);
+    return !!version && (version.all_departments !== false || (!allDepartments && departmentIds.every(dept => data?.roadmaps.visibility.some(link => link.version_id===versionId && link.department_id===dept))));
+  };
   const move = (index: number,direction: number) => setStages(rows => {
     const next=[...rows]; [next[index],next[index+direction]]=[next[index+direction],next[index]];return next;
   });
@@ -52,9 +63,15 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
     if (publish && stages.some(stage => !stage.course_ids.length && !stage.roadmap_version_ids.length && !stage.skills.length)) {
       setError('Add at least one course, learning roadmap, or skill target to every role before publishing.');return;
     }
+    if (!allDepartments && !departmentIds.length) {setError('Select at least one department.');return;}
+    if (publish && stages.some(stage => stage.course_ids.some(courseId => {const course=courses.find(item => item.id===courseId); return !course || !compatibleCourse(course);}) || stage.roadmap_version_ids.some(versionId => !compatibleRoadmap(versionId)))) {setError('All required courses and learning paths must be shared with every department selected for this career path.');return;}
     setBusy(true);setError('');setNotice('');
     try {
-      await careerPathService.save({id,name,description,stages,publish});setEditing(false);
+      const savedId = await careerPathService.save({id,name,description,stages,publish:false});
+      setId(savedId);
+      await careerPathService.setVisibility(savedId,allDepartments,departmentIds);
+      if (publish) await careerPathService.save({id:savedId,name,description,stages,publish:true});
+      setEditing(false);
       setNotice(publish ? 'Career path published. Employees can now select it as their career goal.' : 'Career path draft saved.');setRefresh(n => n+1);
     } catch (reason) {setError(reason instanceof Error ? reason.message : 'Unable to save career path.');}
     finally {setBusy(false);}
@@ -85,6 +102,12 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
       <h2>{id ? 'Edit Career Path Draft' : 'New Career Path'}</h2>
       <label className="lp-field">Career path name<input required maxLength={160} value={name} disabled={busy} placeholder="Loan Processor" onChange={e => setName(e.target.value)}/></label>
       <label className="lp-field">Description<textarea value={description} disabled={busy} onChange={e => setDescription(e.target.value)}/></label>
+      <div className="lp-field cpa-visibility-field"><span>Department visibility</span><button type="button" className="cpa-visibility-trigger" disabled={busy} onClick={() => {setSelectionAll(allDepartments);setSelectionIds(departmentIds);visibilityDialog.current?.showModal();}}><Users size={17}/><span>{allDepartments ? 'All departments' : `${departmentIds.length} department${departmentIds.length === 1 ? '' : 's'} selected`}</span><ChevronDown size={16}/></button>{!allDepartments && <small>{data.departments.filter(department => departmentIds.includes(department.id)).map(department => department.name).join(', ')}</small>}<small className="lp-muted">Required courses and learning paths must be shared with these departments.</small></div>
+      <dialog ref={visibilityDialog} className="cpa-department-dialog" aria-labelledby="career-department-title" aria-describedby="career-department-description">
+        <div className="cpa-department-header"><div className="cpa-department-icon"><Users size={20}/></div><div><h3 id="career-department-title">Select departments</h3><p id="career-department-description">Choose who can discover this career path.</p></div><button type="button" className="cpa-department-close" aria-label="Close department selection" onClick={() => visibilityDialog.current?.close()}><X size={18}/></button></div>
+        <div className="cpa-department-body"><strong>Departments</strong><p>Select all departments or choose one or more.</p><div className="cpa-department-chips"><button type="button" className={selectionAll ? 'selected' : ''} aria-pressed={selectionAll} onClick={() => setSelectionAll(true)}>{selectionAll && <Check size={14}/>}All departments</button>{data.departments.map(department => {const selected = !selectionAll && selectionIds.includes(department.id);return <button type="button" key={department.id} className={selected ? 'selected' : ''} aria-pressed={selected} onClick={() => {setSelectionIds(current => selectionAll ? [department.id] : toggle(current,department.id));setSelectionAll(false);}}>{selected && <Check size={14}/>} {department.name}</button>;})}</div>{!data.departments.length && <p>No departments are available yet.</p>}{!selectionAll && !selectionIds.length && <p className="cpa-department-error" role="status">Select a department or choose all departments.</p>}</div>
+        <div className="cpa-department-actions"><button type="button" className="lp-button" onClick={() => visibilityDialog.current?.close()}>Cancel</button><button type="button" className="lp-button primary" disabled={!selectionAll && !selectionIds.length} onClick={() => {setAllDepartments(selectionAll);setDepartmentIds(selectionIds);visibilityDialog.current?.close();}}>Apply selection</button></div>
+      </dialog>
       <div className="cp-admin-guide"><strong>Build a role progression</strong><p>Add roles in career order, then select multiple required courses and skill targets for each one. Employees complete these requirements to unlock training readiness for that role.</p></div>
       {!!stages.length && <ol className="cp-admin-progression" aria-label="Role progression preview">{stages.map((stage,index) => <li key={stage.id}><small>ROLE {index+1}</small><strong>{stage.title || 'Untitled role'}</strong><span>{stage.course_ids.length} courses · {stage.skills.length} skill targets</span></li>)}</ol>}
       {stages.map((stage,index) => <fieldset className="lp-stack" key={stage.id} disabled={busy}>
@@ -98,16 +121,16 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
         <label className="lp-field">Role description<textarea value={stage.description} onChange={e => updateStage(index,{description:e.target.value})}/></label>
         <div className="lp-stack"><h3>Required courses ({stage.course_ids.length} selected)</h3><p className="lp-muted">Select all courses needed for this role. You can add multiple courses.</p>
         <label className="lp-field">Search courses<input type="search" value={courseSearch[stage.id] || ''} placeholder="Search courses to add..." onChange={e => setCourseSearch(previous => ({...previous,[stage.id]:e.target.value}))}/></label><div className="cp-options">
-          {courses.filter(course => course.title.toLowerCase().includes((courseSearch[stage.id] || '').toLowerCase())).map(course => <label className="lp-check" key={course.id}><input type="checkbox" checked={stage.course_ids.includes(course.id)} onChange={() => updateStage(index,{course_ids:toggle(stage.course_ids,course.id)})}/>{course.title}</label>)}
+          {courses.filter(course => (compatibleCourse(course) || stage.course_ids.includes(course.id)) && course.title.toLowerCase().includes((courseSearch[stage.id] || '').toLowerCase())).map(course => <label className="lp-check" key={course.id}><input type="checkbox" checked={stage.course_ids.includes(course.id)} onChange={() => updateStage(index,{course_ids:toggle(stage.course_ids,course.id)})}/>{course.title}{!compatibleCourse(course) ? ' (not shared with all selected departments)' : ''}</label>)}
           {!!courses.length && !courses.some(course => course.title.toLowerCase().includes((courseSearch[stage.id] || '').toLowerCase())) && <p>No courses match your search.</p>}
           {!courses.length && <p>No courses available. Create courses first.</p>}
           {stage.course_ids.filter(id => !courses.some(c => c.id===id)).map(id => <label className="lp-check" key={id}><input type="checkbox" checked onChange={() => updateStage(index,{course_ids:toggle(stage.course_ids,id)})}/>Unavailable course — remove this requirement</label>)}
         </div>
         {!!stage.course_ids.length && <ul className="cp-admin-selected" aria-label={`Selected courses for role ${index+1}`}>{stage.course_ids.map(courseId => <li key={courseId}><span>{courses.find(course => course.id===courseId)?.title || 'Unavailable course'}</span><button type="button" className="lp-button" onClick={() => updateStage(index,{course_ids:toggle(stage.course_ids,courseId)})} aria-label={`Remove ${courses.find(course => course.id===courseId)?.title || 'unavailable course'} from role ${index+1}`}>Remove</button></li>)}</ul>}</div>
         <details open={!!stage.roadmap_version_ids.length}><summary>Required learning roadmaps ({stage.roadmap_version_ids.length})</summary><div className="cp-options">
-          {data.roadmaps.versions.filter(v => v.status==='published' || stage.roadmap_version_ids.includes(v.id)).map(version => <label className="lp-check" key={version.id}>
+          {data.roadmaps.versions.filter(v => (v.status==='published' && compatibleRoadmap(v.id)) || stage.roadmap_version_ids.includes(v.id)).map(version => <label className="lp-check" key={version.id}>
             <input type="checkbox" checked={stage.roadmap_version_ids.includes(version.id)} onChange={() => updateStage(index,{roadmap_version_ids:toggle(stage.roadmap_version_ids,version.id)})}/>
-            {version.name} · v{version.version_number}{version.status!=='published' ? ' (replace with a published version)' : ''}</label>)}
+            {version.name} · v{version.version_number}{version.status!=='published' ? ' (replace with a published version)' : ''}{!compatibleRoadmap(version.id) ? ' (not shared with all selected departments)' : ''}</label>)}
           {!data.roadmaps.versions.some(v => v.status==='published') && <p>No published roadmaps available.</p>}
           {stage.roadmap_version_ids.filter(id => !data.roadmaps.versions.some(v => v.id===id)).map(id => <label className="lp-check" key={id}><input type="checkbox" checked onChange={() => updateStage(index,{roadmap_version_ids:toggle(stage.roadmap_version_ids,id)})}/>Unavailable roadmap — remove this requirement</label>)}
         </div></details>

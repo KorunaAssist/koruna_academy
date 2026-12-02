@@ -10,11 +10,13 @@ export interface CareerStage {
 export interface CareerPath {
   id: string; name: string; description: string; stages: CareerStage[];
   status: 'draft' | 'published' | 'archived'; created_by: string | null; created_at: string;
+  all_departments: boolean;
 }
 export interface CareerGoal { user_id: string; path_id: string; selected_at: string }
 export interface CareerWorkspace {
   paths: CareerPath[]; goals: CareerGoal[]; roadmaps: PathData;
   skills: Skill[]; requirements: SkillRequirement[]; progress: SkillProgress[];
+  departments: {id:string; name:string}[]; visibility: {career_path_id:string; department_id:string}[];
 }
 
 function configured() {
@@ -33,12 +35,19 @@ export const careerPathService = {
     const results = await Promise.allSettled([
       supabase.from('career_paths').select('*').order('created_at',{ascending:false}),
       supabase.from('career_goals').select('*'),
+      supabase.from('departments').select('id,name').order('name'),
+      supabase.from('career_path_departments').select('career_path_id,department_id'),
     ]);
     const data = results.map(result => {
       if (result.status === 'rejected') throw result.reason;
       check(result.value.error); return result.value.data || [];
     });
-    return { paths: data[0] as CareerPath[],goals: data[1] as CareerGoal[] };
+    return { paths: data[0] as CareerPath[],goals: data[1] as CareerGoal[],departments: data[2] as CareerWorkspace['departments'],visibility: data[3] as CareerWorkspace['visibility'] };
+  },
+  async setVisibility(id: string, all: boolean, departmentIds: string[]) {
+    configured();
+    const {error} = await supabase.rpc('set_department_visibility',{p_kind:'career_path',p_id:id,p_all:all,p_department_ids:all ? [] : departmentIds});
+    check(error);
   },
   async save(input: { name: string; description: string; stages: CareerStage[]; id?: string; publish: boolean }) {
     configured();
