@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, BarChart3, MessageSquareText, RefreshCw, Users } from 'lucide-react';
+import { ArrowLeft, BarChart3, MessageSquareText, Printer, RefreshCw, Users } from 'lucide-react';
 import type { UserSessionData } from '../../services/auth';
 import { canManageCourse } from '../../services/authorization';
 import type { Course } from '../../services/db';
 import { courseSurveyService, type CourseSurvey, type CourseSurveyResults } from '../../services/courseSurveys';
 import { CourseBannerHeader } from '../courses/CourseCard';
+import './feedbackReportsPrint.css';
 
 type CourseFeedback = { course:Course; survey:CourseSurvey; result:CourseSurveyResults };
 const ratingLabel = (value: number | string | null) => {
@@ -33,8 +34,8 @@ export function FeedbackReportsView({ userSession, courses }: { userSession:User
   },[manageable,revision]);
 
   const selected = items.find(item => item.course.id === selectedId) || null;
-  if (selected) return <section className="as-stack" aria-labelledby="feedback-report-title">
-    <header className="as-header"><div><button className="as-btn as-btn--secondary" onClick={() => setSelectedId(null)}><ArrowLeft size={15}/> All feedback</button><h1 className="as-title" id="feedback-report-title" style={{ marginTop: '0.8rem' }}>{selected.course.title}</h1><p className="as-subtitle">{selected.result.responses} submitted response{selected.result.responses === 1 ? '' : 's'} · Feedback report</p></div><button className="as-btn as-btn--secondary" onClick={() => setRevision(value => value + 1)}><RefreshCw size={15}/> Refresh</button></header>
+  if (selected) return <section className="as-stack feedback-report-print-area" aria-labelledby="feedback-report-title">
+    <header className="as-header"><div><button className="as-btn as-btn--secondary feedback-report-print-hide" onClick={() => setSelectedId(null)}><ArrowLeft size={15}/> All feedback</button><h1 className="as-title" id="feedback-report-title" style={{ marginTop: '0.8rem' }}>{selected.course.title}</h1><p className="as-subtitle">{selected.result.responses} submitted response{selected.result.responses === 1 ? '' : 's'} · Feedback report</p></div><div className="feedback-report-actions feedback-report-print-hide"><button className="as-btn as-btn--secondary" onClick={() => window.print()}><Printer size={15}/> Print Report</button><button className="as-btn as-btn--secondary" onClick={() => setRevision(value => value + 1)}><RefreshCw size={15}/> Refresh</button></div></header>
     {!selected.result.responses && <div className="as-empty"><MessageSquareText size={32}/><h3>No feedback yet</h3><p>Employees will appear here after completing the course and submitting its survey.</p></div>}
     {selected.result.questions.map(question => <article className="as-card" key={question.id} style={{ display: 'grid', gap: '1rem', padding: '1.25rem' }}>
       <div style={{ display: 'grid', gap: '0.55rem' }}><span style={{ width: 'fit-content', padding: '0.3rem 0.6rem', borderRadius: '999px', background: '#f3e8ff', color: '#6d28d9', fontSize: '0.7rem', fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase' }}>{question.kind === 'rating' ? 'Rating scale · 1–5' : question.kind === 'choice' ? 'Multiple choice' : 'Written feedback'}</span><h2 style={{ margin: 0, fontSize: '1.05rem', lineHeight: 1.45, color: '#1e293b' }}>{question.question}</h2></div>
