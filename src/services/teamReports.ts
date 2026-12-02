@@ -1,6 +1,7 @@
 import { isSupabaseConfigured,supabase } from '../lib/supabase';
 
 export interface ReportOption { id: string; name: string }
+export interface ReportTrainingOption extends ReportOption { all_departments?: boolean; departments?: string[] }
 export interface ReportManager extends ReportOption { department: string }
 export interface ReportPerson extends ReportOption { email: string; department: string }
 export interface ReportCourse {
@@ -22,7 +23,7 @@ export interface ReportPractical {
 export interface TeamReport {
   learners: ReportLearner[]; practicals: ReportPractical[]; assignment_learners: ReportPerson[];
   team_candidates: ReportPerson[];
-  assignable_courses: ReportOption[]; assignable_paths: ReportOption[]; managers: ReportManager[];
+  assignable_courses: ReportTrainingOption[]; assignable_paths: ReportTrainingOption[]; managers: ReportManager[];
   team_members: { manager_id: string; member_id: string }[]; generated_at: string;
 }
 export const emptyTeamReport: TeamReport = { learners: [],practicals: [],assignment_learners: [],team_candidates: [],assignable_courses: [],assignable_paths: [],managers: [],team_members: [],generated_at: '' };
