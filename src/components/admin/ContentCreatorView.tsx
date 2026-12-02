@@ -209,7 +209,6 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
   const [isCardImageUploading, setIsCardImageUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [employeeSearch, setEmployeeSearch] = useState('');
-  const [deptFilters, setDeptFilters] = useState<string[]>([]);
   const [roleFilters, setRoleFilters] = useState<string[]>([]);
   const [showAssignmentFilters,setShowAssignmentFilters] = useState(false);
   const [assignTab, setAssignTab] = useState<'all' | 'assigned' | 'unassigned'>('all');
@@ -444,22 +443,31 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
 
   /* ---------- Assignable profile accounts ---------- */
   const employees = useMemo(() => users.filter((u) => Boolean(u.email)), [users]);
-  const departments = useMemo(() => Array.from(new Set(employees.map((e) => e.department).filter(Boolean))), [employees]);
+  const scopedEmployees = useMemo(() => {
+    if (isDocument) return employees;
+    if (visibilityLoading || visibilityError) return [];
+    if (visibilityAll) return employees;
+    const allowedDepartments = new Set(availableDepartments
+      .filter(department => visibilityDepartments.includes(department.id))
+      .map(department => department.name.trim().toLowerCase()));
+    return employees.filter(employee => allowedDepartments.has((employee.department || '').trim().toLowerCase()));
+  }, [employees, isDocument, visibilityAll, visibilityLoading, visibilityError, availableDepartments, visibilityDepartments]);
+  const scopedEmails = useMemo(() => new Set(scopedEmployees.map(employee => employee.email)), [scopedEmployees]);
+  const outOfScopeAssignments = useMemo(() => isDocument || visibilityAll || visibilityLoading || visibilityError ? [] : employees.filter(employee =>
+    assignedUserEmails.includes(employee.email) && !scopedEmails.has(employee.email)), [isDocument, visibilityAll, visibilityLoading, visibilityError, employees, assignedUserEmails, scopedEmails]);
   const assignedCount = useMemo(() => {
-    const s = new Set(employees.map((e) => e.email));
-    return assignedUserEmails.filter((e) => s.has(e)).length;
-  }, [employees, assignedUserEmails]);
+    return assignedUserEmails.filter((email) => scopedEmails.has(email)).length;
+  }, [scopedEmails, assignedUserEmails]);
 
   const filtered = useMemo(() => {
     const q = employeeSearch.toLowerCase();
-    return employees.filter((e) => {
-      const match = e.name.toLowerCase().includes(q) || e.email.toLowerCase().includes(q) || (e.department || '').toLowerCase().includes(q);
-      const dept = !deptFilters.length || deptFilters.includes(e.department || '');
+    return scopedEmployees.filter((e) => {
+      const match = e.name.toLowerCase().includes(q) || e.email.toLowerCase().includes(q);
       const role = !roleFilters.length || roleFilters.includes(e.role);
       const on = assignedUserEmails.includes(e.email);
-      return match && dept && role && (assignTab === 'all' || (assignTab === 'assigned' ? on : !on));
+      return match && role && (assignTab === 'all' || (assignTab === 'assigned' ? on : !on));
     });
-  }, [employees, employeeSearch, deptFilters, roleFilters, assignTab, assignedUserEmails]);
+  }, [scopedEmployees, employeeSearch, roleFilters, assignTab, assignedUserEmails]);
 
   const selectFiltered = () => { const em = filtered.map((e) => e.email); setAssignedUserEmails((p) => Array.from(new Set([...p, ...em]))); };
   const clearFiltered = () => { const em = new Set(filtered.map((e) => e.email)); setAssignedUserEmails((p) => p.filter((e) => !em.has(e))); };
@@ -1011,13 +1019,17 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
               <div className="cc-assign-heading">
                 <div className="cc-skills-icon"><Users size={21}/></div>
                 <div className="cc-assign-title"><h3 id="assign-accounts-title">Assign accounts</h3><p>Choose who should complete this {isDocument ? 'document' : 'course'}.</p></div>
-                <span className="cc-assign-total" aria-live="polite"><strong>{assignedCount}<span> / {employees.length}</span></strong><span>accounts enrolled</span></span>
+                <span className="cc-assign-total" aria-live="polite"><strong>{assignedCount}<span> / {scopedEmployees.length}</span></strong><span>accounts enrolled</span></span>
               </div>
-              <div className="cc-assign-progress" role="progressbar" aria-label="Accounts enrolled" aria-valuemin={0} aria-valuemax={employees.length || 1} aria-valuenow={assignedCount}><div style={{ width: `${employees.length ? (assignedCount / employees.length) * 100 : 0}%` }}/></div>
+              <div className="cc-assign-progress" role="progressbar" aria-label="Accounts enrolled" aria-valuemin={0} aria-valuemax={scopedEmployees.length || 1} aria-valuenow={assignedCount}><div style={{ width: `${scopedEmployees.length ? (assignedCount / scopedEmployees.length) * 100 : 0}%` }}/></div>
+              {outOfScopeAssignments.length > 0 && <div className="cc-muted" role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap', padding: '0.75rem', border: '1px solid #fcd34d', borderRadius: '0.75rem', background: '#fffbeb' }}>
+                <span>{outOfScopeAssignments.length} existing assignment{outOfScopeAssignments.length === 1 ? ' is' : 's are'} outside the selected course visibility.</span>
+                <button type="button" className="cc-btn sm" onClick={() => { const outOfScopeEmails = new Set(outOfScopeAssignments.map(employee => employee.email)); setAssignedUserEmails(current => current.filter(email => !outOfScopeEmails.has(email))); }}>Remove out-of-scope assignments</button>
+              </div>}
 
               <div className="cc-row wrap between cc-assign-toolbar">
                 <div className="cc-pills">
-                  {([['all', `All ${employees.length}`], ['assigned', `Enrolled ${assignedCount}`], ['unassigned', `Open ${employees.length - assignedCount}`]] as const).map(([k, l]) => (
+                  {([['all', `All ${scopedEmployees.length}`], ['assigned', `Enrolled ${assignedCount}`], ['unassigned', `Open ${scopedEmployees.length - assignedCount}`]] as const).map(([k, l]) => (
                     <button key={k} type="button" aria-pressed={assignTab === k} className={assignTab === k ? 'on' : ''} onClick={() => setAssignTab(k)}>{l}</button>
                   ))}
                 </div>
@@ -1041,21 +1053,21 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
               <div className="cc-row cc-assign-filters">
                 <div className="cc-search grow">
                   <Search size={14} />
-                  <input className="cc-in" aria-label="Search accounts" placeholder="Search name, email, or department" value={employeeSearch} onChange={(e) => setEmployeeSearch(e.target.value)} />
+                  <input className="cc-in" aria-label="Search accounts" placeholder="Search name or email" value={employeeSearch} onChange={(e) => setEmployeeSearch(e.target.value)} />
                   {employeeSearch && <button type="button" aria-label="Clear account search" onClick={() => setEmployeeSearch('')}><X size={13} /></button>}
                 </div>
-                <button type="button" className="cc-btn cc-filter-trigger" onClick={() => setShowAssignmentFilters(true)}><SlidersHorizontal size={15}/> Filter accounts{deptFilters.length + roleFilters.length > 0 && <span>{deptFilters.length + roleFilters.length}</span>}</button>
+                <button type="button" className="cc-btn cc-filter-trigger" onClick={() => setShowAssignmentFilters(true)}><SlidersHorizontal size={15}/> Filter accounts{roleFilters.length > 0 && <span>{roleFilters.length}</span>}</button>
               </div>
 
               {showAssignmentFilters && <div className="cc-filter-modal" role="dialog" aria-modal="true" aria-labelledby="assignment-filter-title" onClick={() => setShowAssignmentFilters(false)}><div className="cc-filter-modal-box" onClick={event => event.stopPropagation()}>
-                <div className="cc-filter-modal-head"><div><h3 id="assignment-filter-title">Filter accounts</h3><p>Choose one or more roles and departments to show.</p></div><button type="button" className="cc-btn sm ghost" aria-label="Close filters" onClick={() => setShowAssignmentFilters(false)}><X size={16}/></button></div>
+                <div className="cc-filter-modal-head"><div><h3 id="assignment-filter-title">Filter accounts</h3><p>Choose one or more roles within the selected course departments.</p></div><button type="button" className="cc-btn sm ghost" aria-label="Close filters" onClick={() => setShowAssignmentFilters(false)}><X size={16}/></button></div>
                 <div className="cc-filter-group"><strong>Role</strong><div className="cc-filter-chips">{([['employee','Employee'],['team_leader','Team Leader'],['trainer','Trainer'],['admin','Admin']] as const).map(([value,label]) => <button type="button" key={value} className={roleFilters.includes(value) ? 'selected' : ''} aria-pressed={roleFilters.includes(value)} onClick={() => setRoleFilters(current => current.includes(value) ? current.filter(item => item !== value) : [...current,value])}>{label}</button>)}</div></div>
-                <div className="cc-filter-group"><strong>Department</strong><p className="cc-muted">Filter the account list by one or more departments. Select the people to assign after closing this window.</p><div className="cc-filter-chips"><button type="button" className={!deptFilters.length ? 'selected' : ''} aria-pressed={!deptFilters.length} onClick={() => setDeptFilters([])}>All departments</button>{departments.map(department => <button type="button" key={department} className={deptFilters.includes(department) ? 'selected' : ''} aria-pressed={deptFilters.includes(department)} onClick={() => setDeptFilters(current => current.includes(department) ? current.filter(item => item !== department) : [...current,department])}>{department}</button>)}{!departments.length && <p className="cc-muted">No departments are available.</p>}</div></div>
-                <div className="cc-filter-modal-actions"><button type="button" className="cc-btn ghost" onClick={() => { setDeptFilters([]); setRoleFilters([]); }}>Clear filters</button><button type="button" className="cc-btn primary" onClick={() => setShowAssignmentFilters(false)}>Show accounts</button></div>
+                <div className="cc-filter-modal-actions"><button type="button" className="cc-btn ghost" onClick={() => setRoleFilters([])}>Clear filters</button><button type="button" className="cc-btn primary" onClick={() => setShowAssignmentFilters(false)}>Show accounts</button></div>
               </div></div>}
 
-              <div className="cc-assign-list-label"><span>Accounts</span><span aria-live="polite">{filtered.length} shown</span></div>
+              <div className="cc-assign-list-label"><span>Accounts{!isDocument && !visibilityAll && !visibilityLoading && !visibilityError ? ` · ${availableDepartments.filter(department => visibilityDepartments.includes(department.id)).map(department => department.name).join(', ')}` : ''}</span><span aria-live="polite">{filtered.length} shown</span></div>
               <div className="cc-people">
+                {visibilityLoading && !isDocument ? <p className="cc-muted">Loading course visibility before showing accounts…</p> : visibilityError && !isDocument ? <p className="cc-muted" role="alert">Resolve the course visibility error before assigning accounts.</p> : null}
                 {filtered.map((emp) => {
                   const on = assignedUserEmails.includes(emp.email);
                   return (
@@ -1067,11 +1079,11 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
                     </label>
                   );
                 })}
-                {filtered.length === 0 && (
+                {filtered.length === 0 && (!visibilityLoading || isDocument) && (!visibilityError || isDocument) && (
                   <div className="cc-empty-box">
                     <Users size={20} />
                     <span>No accounts match these filters.</span>
-                    <button type="button" className="cc-btn sm" onClick={() => { setEmployeeSearch(''); setDeptFilters([]); setRoleFilters([]); setAssignTab('all'); }}>Reset filters</button>
+                    <button type="button" className="cc-btn sm" onClick={() => { setEmployeeSearch(''); setRoleFilters([]); setAssignTab('all'); }}>Reset filters</button>
                   </div>
                 )}
               </div>
