@@ -106,16 +106,27 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
         setBusy(true); setError(''); setMessage('');
         try {
           const results = await Promise.allSettled(assignment.userIds.map(id => teamReportsService.assign(id,assignment.kind,assignment.itemId,assignment.deadline ? new Date(`${assignment.deadline}T23:59:59+08:00`).toISOString() : undefined)));
+          const failures = assignment.userIds.flatMap((id,index) => {
+            const result = results[index];
+            if (result.status !== 'rejected') return [];
+            const person = data.assignment_learners.find(candidate => candidate.id === id);
+            const reason = result.reason instanceof Error
+              ? result.reason.message
+              : typeof result.reason === 'object' && result.reason && 'message' in result.reason
+                ? String(result.reason.message)
+                : String(result.reason);
+            return [`${person?.name || id}: ${reason}`];
+          });
           const failed = assignment.userIds.filter((_,index) => results[index].status === 'rejected');
           setAssignment(previous => ({ ...previous,userIds: failed,...(!failed.length ? { itemId:'',deadline:'' } : {}) }));
-          if (failed.length) setError(`${results.length-failed.length} assignments saved; ${failed.length} failed. Retry the selected employees.`);
+          if (failed.length) setError(`${results.length-failed.length} assignments saved; ${failed.length} failed. ${failures.join(' ')}`);
           else setMessage(`Training assigned to ${results.length} employee${results.length === 1 ? '' : 's'}.`);
           setData(await teamReportsService.load());
           if (onChanged) await onChanged();
         } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to refresh the report.'); }
         finally { setBusy(false); }
       })(); }}>
-        <h2>Assign Training</h2><div><button type="button" className="lp-button" disabled={busy} onClick={() => setSelectingEmployees(true)}>Select employees · {assignment.userIds.length} selected</button></div>
+        <h2>Assign Training</h2>{userSession.role==='team_leader' && <p className="lp-muted">You can assign only courses and learning paths shared with your department, and only to your team members.</p>}<div><button type="button" className="lp-button" disabled={busy} onClick={() => setSelectingEmployees(true)}>Select employees · {assignment.userIds.length} selected</button></div>
         {selectingEmployees && <div className="lp-overlay" onClick={() => setSelectingEmployees(false)}><section className="lp-dialog lp-stack tr-employee-dialog" role="dialog" aria-modal="true" aria-labelledby="tr-employee-title" onClick={event => event.stopPropagation()} onKeyDown={event => { if (event.key === 'Escape') setSelectingEmployees(false); }}><div className="lp-toolbar"><h2 id="tr-employee-title">Select employees</h2><button type="button" className="lp-icon" aria-label="Close employee selection" onClick={() => setSelectingEmployees(false)}>×</button></div><label className="lp-field">Search employees<input type="search" placeholder="Search name or email" value={employeeSearch} onChange={event => setEmployeeSearch(event.target.value)}/></label><div className="lp-toolbar"><span>{assignment.userIds.length} selected · {matchingEmployees.length} shown</span><button type="button" className="lp-button" disabled={!matchingEmployees.length} onClick={() => setAssignment(previous => ({ ...previous,userIds:allMatchingSelected ? previous.userIds.filter(id => !matchingEmployees.some(person => person.id === id)) : Array.from(new Set([...previous.userIds,...matchingEmployees.map(person => person.id)])) }))}>{allMatchingSelected ? 'Deselect All Shown' : 'Select All Shown'}</button></div><div className="tr-assign-list">{matchingEmployees.map(person => <label className="lp-check" key={person.id}><input type="checkbox" checked={assignment.userIds.includes(person.id)} onChange={event => setAssignment(previous => ({ ...previous,userIds:event.target.checked ? [...previous.userIds,person.id] : previous.userIds.filter(id => id !== person.id) }))}/><span>{person.name}<small>{person.email}</small></span></label>)}{!matchingEmployees.length && <p className="lp-muted">No employees match your search.</p>}</div><div className="lp-actions"><button type="button" className="lp-button primary" onClick={() => setSelectingEmployees(false)}>Done</button></div></section></div>}
         <div className="tr-filters">
           <label className="lp-field">Training type<select disabled={busy} value={assignment.kind} onChange={e => setAssignment({ ...assignment,kind: e.target.value as 'course' | 'path',itemId: '' })}><option value="course">Course</option><option value="path">Learning path</option></select></label>
@@ -137,7 +148,7 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
           setTeam(previous => ({ ...previous,memberId: '' }));
         },'Employee added to the team.'); }}>
           <h2>{userSession.role==='team_leader' ? 'Select your team members' : 'Assign a team member'}</h2>
-          <p className="lp-muted">{userSession.role==='team_leader' ? 'Add employees to your own team to view their progress and assign training. You can also remove your own memberships.' : 'Choose a team leader and the employee to add.'} Adding an employee does not remove them from any other team.</p>
+          <p className="lp-muted">{userSession.role==='team_leader' ? 'Add employees from your own department to your team to view their progress and assign department-shared training. You can also remove your own memberships.' : 'Choose a team leader and the employee to add.'} Adding an employee does not remove them from any other team.</p>
           <div className="tr-filters">
             {userSession.role!=='team_leader' ? <label className="lp-field">Team leader<select required disabled={busy} value={team.managerId} onChange={e => setTeam({ ...team,managerId: e.target.value })}><option value="">Choose team leader</option>{data.managers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label> : <p>Team leader: <strong>{userSession.name}</strong></p>}
             <label className="lp-field">Employee<select required disabled={busy} value={team.memberId} onChange={e => setTeam({ ...team,memberId: e.target.value })}><option value="">Choose employee</option>{data.team_candidates.filter(l => !data.team_members.some(t => t.member_id===l.id && t.manager_id===(userSession.role==='team_leader' ? userSession.id : team.managerId))).map(l => <option key={l.id} value={l.id}>{l.name} · {l.email}</option>)}</select></label>
