@@ -25,7 +25,9 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
   const [assignment,setAssignment] = useState({ userIds: [] as string[],kind: 'course' as 'course' | 'path',itemId: '',deadline: '' });
   const [selectingEmployees,setSelectingEmployees] = useState(false);
   const [employeeSearch,setEmployeeSearch] = useState('');
-  const [team,setTeam] = useState({ managerId: '',memberId: '' });
+  const [team,setTeam] = useState({ managerId: '',memberIds: [] as string[] });
+  const [selectingTeamEmployees,setSelectingTeamEmployees] = useState(false);
+  const [teamEmployeeSearch,setTeamEmployeeSearch] = useState('');
   const [feedback,setFeedback] = useState<Record<string,string>>({});
   const [reviewStatus,setReviewStatus] = useState('pending');
   useEffect(() => {
@@ -67,6 +69,16 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
   const metrics = teamReportMetrics(visible,data.practicals);
   const matchingEmployees = data.assignment_learners.filter(person => `${person.name} ${person.email}`.toLowerCase().includes(employeeSearch.trim().toLowerCase()));
   const allMatchingSelected = matchingEmployees.length > 0 && matchingEmployees.every(person => assignment.userIds.includes(person.id));
+  const activeTeamManagerId = userSession.role === 'team_leader' ? userSession.id : team.managerId;
+  const activeTeamManager = data.managers.find(person => person.id === activeTeamManagerId);
+  const managerDepartment = activeTeamManager?.department?.trim().toLocaleLowerCase() || '';
+  const teamCandidates = data.team_candidates.filter(person => {
+    const department = person.department?.trim().toLocaleLowerCase() || '';
+    const sameDepartment = !!managerDepartment && !!department && department === managerDepartment;
+    return sameDepartment && !data.team_members.some(member => member.manager_id === activeTeamManagerId && member.member_id === person.id);
+  });
+  const matchingTeamEmployees = teamCandidates.filter(person => `${person.name} ${person.email}`.toLowerCase().includes(teamEmployeeSearch.trim().toLowerCase()));
+  const allTeamEmployeesSelected = matchingTeamEmployees.length > 0 && matchingTeamEmployees.every(person => team.memberIds.includes(person.id));
   const groupedTeams = groupTeamOverview(data.managers,data.team_members,eligibleEmployees,visible,manager);
   const date = (value: string | null) => value ? new Date(value).toLocaleDateString('en-SG',{ timeZone: 'Asia/Singapore' }) : 'No deadline';
   const reminder = (learner: ReportLearner,kind: 'course' | 'path',id: string,last: string | null) => <span className="tr-reminder">
@@ -142,21 +154,33 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
       </section>}
       {tab==='teams' && canManageTeams && <section className="lp-stack">
         <form className="lp-panel lp-stack" onSubmit={e => { e.preventDefault(); void run(async () => {
-          const managerId = userSession.role==='team_leader' ? userSession.id : team.managerId;
-          if (!managerId || !team.memberId) throw new Error('Select a team leader and employee.');
-          await teamReportsService.setTeam(managerId,team.memberId);
-          setTeam(previous => ({ ...previous,memberId: '' }));
-        },'Employee added to the team.'); }}>
+          if (!activeTeamManagerId || !team.memberIds.length) throw new Error('Select a team leader and at least one employee.');
+          const results = await Promise.allSettled(team.memberIds.map(memberId => teamReportsService.setTeam(activeTeamManagerId,memberId)));
+          const failedIds = team.memberIds.filter((_,index) => results[index].status === 'rejected');
+          const failureDetails = team.memberIds.flatMap((memberId,index) => {
+            const result = results[index];
+            if (result.status !== 'rejected') return [];
+            const person = data.team_candidates.find(candidate => candidate.id === memberId);
+            const reason = result.reason instanceof Error ? result.reason.message : String(result.reason);
+            return [`${person?.name || memberId}: ${reason}`];
+          });
+          setTeam(previous => ({ ...previous,memberIds: failedIds }));
+          setData(await teamReportsService.load());
+          if (onChanged) await onChanged();
+          if (failedIds.length) throw new Error(`${results.length-failedIds.length} employees added; ${failedIds.length} failed. ${failureDetails.join(' ')}`);
+        },'Selected employees added to the team.'); }}>
           <h2>{userSession.role==='team_leader' ? 'Select your team members' : 'Assign a team member'}</h2>
-          <p className="lp-muted">{userSession.role==='team_leader' ? 'Add employees from your own department to your team to view their progress and assign department-shared training. You can also remove your own memberships.' : 'Choose a team leader and the employee to add.'} Adding an employee does not remove them from any other team.</p>
+          <p className="lp-muted">{userSession.role==='team_leader' ? 'Add employees from your own department to your team to view their progress and assign department-shared training. You can also remove your own memberships.' : 'Choose a team leader and employees from that leader’s department to add.'} Adding an employee does not remove them from any other team.</p>
           <div className="tr-filters">
-            {userSession.role!=='team_leader' ? <label className="lp-field">Team leader<select required disabled={busy} value={team.managerId} onChange={e => setTeam({ ...team,managerId: e.target.value })}><option value="">Choose team leader</option>{data.managers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label> : <p>Team leader: <strong>{userSession.name}</strong></p>}
-            <label className="lp-field">Employee<select required disabled={busy} value={team.memberId} onChange={e => setTeam({ ...team,memberId: e.target.value })}><option value="">Choose employee</option>{data.team_candidates.filter(l => !data.team_members.some(t => t.member_id===l.id && t.manager_id===(userSession.role==='team_leader' ? userSession.id : team.managerId))).map(l => <option key={l.id} value={l.id}>{l.name} · {l.email}</option>)}</select></label>
+            {userSession.role!=='team_leader' ? <label className="lp-field">Team leader<select required disabled={busy} value={team.managerId} onChange={e => { setTeam({ managerId: e.target.value,memberIds: [] }); setTeamEmployeeSearch(''); }}><option value="">Choose team leader</option>{data.managers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label> : <p>Team leader: <strong>{userSession.name}</strong></p>}
+            <div className="lp-field"><span>Employees{userSession.role!=='team_leader' && activeTeamManager ? ` · ${activeTeamManager.department || 'No department assigned'}` : ''}</span><button type="button" className="lp-button" disabled={busy || !activeTeamManagerId || !teamCandidates.length} onClick={() => setSelectingTeamEmployees(true)}>Select employees · {team.memberIds.length} selected</button></div>
           </div>
-          <div><button className="lp-button primary" disabled={busy || !data.managers.length || !team.memberId}>Add Team Member</button></div>
+          <div><button className="lp-button primary" disabled={busy || !activeTeamManagerId || !team.memberIds.length}>Add Team Members</button></div>
+          {activeTeamManagerId && !managerDepartment && userSession.role!=='team_leader' && <p className="lp-alert">Assign a department to this team leader before adding employees.</p>}
           {!data.managers.length && <p className="lp-muted">Create or promote a team leader in User Directory first.</p>}
+          {selectingTeamEmployees && <div className="lp-overlay" onClick={() => setSelectingTeamEmployees(false)}><section className="lp-dialog lp-stack tr-employee-dialog" role="dialog" aria-modal="true" aria-labelledby="tr-team-employee-title" onClick={event => event.stopPropagation()} onKeyDown={event => { if (event.key === 'Escape') setSelectingTeamEmployees(false); }}><div className="lp-toolbar"><h2 id="tr-team-employee-title">Select employees</h2><button type="button" className="lp-icon" aria-label="Close employee selection" onClick={() => setSelectingTeamEmployees(false)}>×</button></div><label className="lp-field">Search employees<input type="search" placeholder="Search name or email" value={teamEmployeeSearch} onChange={event => setTeamEmployeeSearch(event.target.value)}/></label><div className="lp-toolbar"><span>{team.memberIds.length} selected · {matchingTeamEmployees.length} shown</span><button type="button" className="lp-button" disabled={!matchingTeamEmployees.length} onClick={() => setTeam(previous => ({ ...previous,memberIds:allTeamEmployeesSelected ? previous.memberIds.filter(id => !matchingTeamEmployees.some(person => person.id === id)) : Array.from(new Set([...previous.memberIds,...matchingTeamEmployees.map(person => person.id)])) }))}>{allTeamEmployeesSelected ? 'Deselect All Shown' : 'Select All Shown'}</button></div><div className="tr-assign-list">{matchingTeamEmployees.map(person => <label className="lp-check" key={person.id}><input type="checkbox" checked={team.memberIds.includes(person.id)} onChange={event => setTeam(previous => ({ ...previous,memberIds:event.target.checked ? [...previous.memberIds,person.id] : previous.memberIds.filter(id => id !== person.id) }))}/><span>{person.name}<small>{person.email}</small></span></label>)}{!matchingTeamEmployees.length && <p className="lp-muted">No employees match your search or are available for this team.</p>}</div><div className="lp-actions"><button type="button" className="lp-button primary" onClick={() => setSelectingTeamEmployees(false)}>Done</button></div></section></div>}
         </form>
-        <div className="lp-panel lp-stack"><h2>{userSession.role==='team_leader' ? 'My team members' : 'Current team memberships'}</h2>{data.team_members.map(t => <div className="lp-toolbar" key={`${t.manager_id}-${t.member_id}`}><span>{data.team_candidates.find(l => l.id===t.member_id)?.name || 'Employee'} → {data.managers.find(m => m.id===t.manager_id)?.name || 'Manager'}</span><button className="lp-button" disabled={busy} onClick={() => run(() => teamReportsService.setTeam(t.manager_id,t.member_id,true),'Team membership removed.')}>Remove</button></div>)}{!data.team_members.length && <p className="lp-muted">No team memberships yet. Select an employee above to build your team.</p>}</div>
+        <div className="lp-panel lp-stack"><h2>{userSession.role==='team_leader' ? 'My team members' : 'Current team memberships'}</h2>{data.team_members.map(t => <div className="lp-toolbar" key={`${t.manager_id}-${t.member_id}`}><span>{data.team_candidates.find(l => l.id===t.member_id)?.name || 'Employee'} → {data.managers.find(m => m.id===t.manager_id)?.name || 'Manager'}</span><button className="lp-button" disabled={busy} onClick={() => run(async () => { await teamReportsService.setTeam(t.manager_id,t.member_id,true); setData(await teamReportsService.load()); if (onChanged) await onChanged(); },'Team membership removed.')}>Remove</button></div>)}{!data.team_members.length && <p className="lp-muted">No team memberships yet. Select an employee above to build your team.</p>}</div>
       </section>}
     </>}
   </section>;
