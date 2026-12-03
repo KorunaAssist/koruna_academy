@@ -4,10 +4,12 @@ import type { UserSessionData } from '../../services/auth';
 import { teamReportsService,emptyTeamReport,type TeamReport,type ReportLearner } from '../../services/teamReports';
 import { teamReportMetrics,learnerLearningStatus,groupTeamOverview } from '../../services/teamReportMetrics';
 import { TeamOverviewGroups } from './TeamOverviewGroups';
+import { TrainerTeamManager } from './TrainerTeamManager';
+import { AdminTrainerTeams } from './AdminTrainerTeams';
 import '../courses/learningPaths.css';
 import './teamReports.css';
 
-type Tab = 'overview' | 'assignments' | 'practicals' | 'teams';
+type Tab = 'overview' | 'assignments' | 'practicals' | 'teams' | 'trainer_teams';
 export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' }: { userSession: UserSessionData; onChanged?: () => Promise<void>; initialTab?: Tab }) {
   const canManageTeams = userSession.role==='admin' || userSession.role==='trainer' || userSession.role==='team_leader';
   const [data,setData] = useState<TeamReport>(emptyTeamReport);
@@ -143,7 +145,7 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
     {loading && <p role="status">Loading team reports…</p>}
     {error && <p className="lp-alert" role="alert">{error}</p>}{message && <p className="lp-notice" role="status">{message}</p>}
     {!loading && <>
-      <nav className="tr-tabs" aria-label="Report sections">{(['overview','assignments','practicals',...(canManageTeams ? ['teams'] : [])] as Tab[]).map(item => <button className={`lp-button ${tab===item ? 'primary' : ''}`} key={item} aria-current={tab===item ? 'page' : undefined} onClick={() => setTab(item)}>{({overview:'Team Overview',assignments:'Assign Training',practicals:'Practical Reviews',teams:userSession.role==='team_leader' ? 'Manage My Team' : 'Manage Teams'})[item]}</button>)}</nav>
+      <nav className="tr-tabs" aria-label="Report sections">{(['overview','assignments','practicals',...(canManageTeams ? ['teams'] : []),...(userSession.role==='admin' ? ['trainer_teams'] : [])] as Tab[]).map(item => <button className={`lp-button ${tab===item ? 'primary' : ''}`} key={item} aria-current={tab===item ? 'page' : undefined} onClick={() => setTab(item)}>{({overview:'Team Overview',assignments:'Assign Training',practicals:'Practical Reviews',teams:userSession.role==='admin' ? 'Manage Teams' : 'Manage My Team',trainer_teams:'Manage Trainer Teams'})[item]}</button>)}</nav>
       {(tab==='overview' || tab==='practicals') && <div className="tr-filters">
         <label className="lp-field">Employee<input type="search" placeholder="Search name or email" value={query} onChange={e => setQuery(e.target.value)}/></label>
         <label className="lp-field">Department<select value={department} onChange={e => setDepartment(e.target.value)}><option value="">All departments</option>{departments.map(d => <option key={d}>{d}</option>)}</select></label>
@@ -156,6 +158,7 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
         <p className="lp-muted">Average is across the displayed employees’ course records, including assigned, self-started, and roadmap courses. Repeated application records count as one course.</p>
         {!isAdminOverview && !visible.length && <div className="lp-empty">{data.learners.length ? 'No employees match these filters.' : userSession.role==='team_leader' ? 'No employees are assigned to your team yet. Open Manage My Team to select your members.' : 'No employee learning activity is available in your reporting scope yet.'}</div>}
         {isAdminOverview ? <TeamOverviewGroups groups={groupedTeams} leaders={visibleLeaders} renderLeader={leader => renderLearner(leader,true)} renderMember={learner => renderLearner(learner)} /> : visible.map(learner => renderLearner(learner))}
+        {userSession.role==='admin' && <AdminTrainerTeams/>}
       </>}
       {tab==='assignments' && <form className="lp-panel lp-stack" onSubmit={e => { e.preventDefault(); void (async () => {
         const visibleTraining = assignment.kind==='course' ? assignableCoursesForSelection : assignablePathsForSelection;
@@ -199,7 +202,9 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
         </article>)}
         {!data.practicals.some(p => visible.some(l => l.id===p.user_id) && (!reviewStatus || p.status===reviewStatus)) && <p className="lp-empty">No practical submissions match these filters.</p>}
       </section>}
-      {tab==='teams' && canManageTeams && <section className="lp-stack">
+      {tab==='teams' && userSession.role==='trainer' && <TrainerTeamManager/>}
+      {tab==='trainer_teams' && userSession.role==='admin' && <AdminTrainerTeams manage/>}
+      {tab==='teams' && canManageTeams && userSession.role!=='trainer' && <section className="lp-stack">
         <form className="lp-panel lp-stack" onSubmit={e => { e.preventDefault(); void run(async () => {
           if (!activeTeamManagerId || !team.memberIds.length) throw new Error('Select a team leader and at least one employee.');
           const results = await Promise.allSettled(team.memberIds.map(memberId => teamReportsService.setTeam(activeTeamManagerId,memberId)));
