@@ -4,6 +4,7 @@ export interface ReportOption { id: string; name: string }
 export interface ReportTrainingOption extends ReportOption { all_departments?: boolean; departments?: string[] }
 export interface ReportManager extends ReportOption { department: string }
 export interface ReportPerson extends ReportOption { email: string; department: string }
+export interface TrainerTeamGroup { trainer: ReportPerson; members: ReportPerson[]; candidates: ReportPerson[] }
 export interface ReportCourse {
   course_id: string; title: string; code: string; percent: number; assigned: boolean;
   due_at: string | null; overdue: boolean; quiz_score: number | null; can_assign: boolean; last_reminder_at: string | null;
@@ -33,6 +34,8 @@ async function rpc(name: string,args?: Record<string,unknown>) {
   if (!isSupabaseConfigured()) throw new Error('Connect Supabase to use Team Reports.');
   const { data,error } = await supabase.rpc(name,args);
   if (error) {
+    if (['get_trainer_team','set_trainer_team_member'].includes(name) && ['PGRST202','42883','42P01'].includes(error.code)) throw new Error('Apply the 202612030003_trainer_team_leaders.sql migration to manage your team.');
+    if (['get_admin_trainer_teams','admin_set_trainer_team_member'].includes(name) && ['PGRST202','42883','42P01'].includes(error.code)) throw new Error('Apply the 202612030004_admin_trainer_teams.sql migration to manage trainer teams.');
     if (name==='get_team_leader_learning_progress' && ['PGRST202','42883'].includes(error.code)) throw new Error('Apply the 202612030001_team_leader_progress.sql migration to load team leader progress.');
     if (['PGRST202','42883','42P01','42703'].includes(error.code)) throw new Error(`Team Reports needs the ${name==='get_learning_team_directory' ? '202611020002_team_leader_members.sql' : '202611020001_team_reports.sql'} migration. Apply it in Supabase, then retry.`);
     throw new Error(error.message);
@@ -67,5 +70,15 @@ export const teamReportsService = {
   },
   async setTeam(managerId: string,memberId: string,remove = false) {
     await rpc('set_learning_team_member',{ p_manager_id: managerId,p_member_id: memberId,p_remove: remove });
+  },
+  async trainerTeam(): Promise<{candidates: ReportPerson[]; members: ReportPerson[]}> {
+    return await rpc('get_trainer_team');
+  },
+  async setTrainerMember(memberId: string,remove = false) {
+    await rpc('set_trainer_team_member',{p_member_id:memberId,p_remove:remove});
+  },
+  async adminTrainerTeams(): Promise<TrainerTeamGroup[]> { return await rpc('get_admin_trainer_teams'); },
+  async adminSetTrainerMember(trainerId: string,memberId: string,remove = false) {
+    await rpc('admin_set_trainer_team_member',{p_trainer_id:trainerId,p_member_id:memberId,p_remove:remove});
   },
 };
