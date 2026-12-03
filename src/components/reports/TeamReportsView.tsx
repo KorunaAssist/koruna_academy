@@ -38,14 +38,14 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
   const [reviewStatus,setReviewStatus] = useState('pending');
   useEffect(() => {
     let active = true;
-    teamReportsService.load().then(result => { if (active) setData(result); })
+    teamReportsService.load(userSession.role==='admin' || userSession.role==='trainer').then(result => { if (active) setData(result); })
       .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'Unable to load the report.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   },[userSession.id]);
   const refresh = async () => {
     setRefreshing(true); setError('');
-    try { setData(await teamReportsService.load()); }
+    try { setData(await teamReportsService.load(userSession.role==='admin' || userSession.role==='trainer')); }
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to refresh the report.'); }
     finally { setRefreshing(false); }
   };
@@ -53,7 +53,7 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
     setBusy(true); setError(''); setMessage('');
     try {
       await work(); setMessage(success);
-      setData(await teamReportsService.load());
+      setData(await teamReportsService.load(userSession.role==='admin' || userSession.role==='trainer'));
       if (onChanged) await onChanged();
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to complete the action.'); }
     finally { setBusy(false); }
@@ -64,14 +64,19 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
   const leaderIds = new Set(data.managers.map(person => person.id));
   const teamMemberIds = new Set(data.team_members.filter(member => leaderIds.has(member.manager_id)).map(member => member.member_id));
   const scopedLearners = isAdminOverview ? eligibleEmployees.filter(learner => teamMemberIds.has(learner.id)) : data.learners;
-  const departments = [...new Set(scopedLearners.map(l => l.department).filter(Boolean))].sort();
-  const paths = [...new Map(scopedLearners.flatMap(l => l.paths.map(p => [p.path_id,p.name] as const))).entries()];
+  const filterPeople = isAdminOverview ? [...scopedLearners,...data.leader_progress] : scopedLearners;
+  const departments = [...new Set(filterPeople.map(l => l.department).filter(Boolean))].sort();
+  const paths = [...new Map(filterPeople.flatMap(l => l.paths.map(p => [p.path_id,p.name] as const))).entries()];
   const visible = scopedLearners.filter(l => `${l.name} ${l.email}`.toLowerCase().includes(query.toLowerCase())
     && (!department || l.department===department)
     && (!manager || data.team_members.some(t => t.manager_id===manager && t.member_id===l.id))
     && (!roadmap || l.paths.some(p => p.path_id===roadmap))
     && (!status || (status==='overdue' ? l.courses.some(c => c.overdue) || l.paths.some(p => p.overdue)
       : learnerLearningStatus(l)===status)));
+  const visibleLeaders = data.leader_progress.filter(l => `${l.name} ${l.email}`.toLowerCase().includes(query.toLowerCase())
+    && (!department || l.department===department) && (!manager || l.id===manager)
+    && (!roadmap || l.paths.some(p => p.path_id===roadmap))
+    && (!status || (status==='overdue' ? l.courses.some(c => c.overdue) || l.paths.some(p => p.overdue) : learnerLearningStatus(l)===status)));
   const metrics = teamReportMetrics(visible,data.practicals);
   const assignmentDepartments = [...new Set(data.assignment_learners.map(person => person.department).filter(Boolean))].sort((a,b) => a.localeCompare(b));
   const matchingEmployees = data.assignment_learners.filter(person =>
@@ -124,12 +129,12 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
     <button className="lp-button" disabled={busy || refreshing || !!last && Date.now()-new Date(last).getTime()<60000} onClick={() => run(() => teamReportsService.remind(learner.id,kind,id),'Reminder saved in the employee’s notifications.')}><Send size={13}/> Remind</button>
     {last && <small>Last sent {new Date(last).toLocaleString('en-SG',{ timeZone: 'Asia/Singapore' })}</small>}
   </span>;
-  const renderLearner = (learner: ReportLearner) => <article className="lp-panel lp-stack" key={learner.id}>
-          <div className="lp-toolbar"><div><h2>{learner.name}</h2><p className="lp-muted">{learner.email} · {learner.department || 'No department'}</p></div><button className="lp-button" onClick={() => { setAssignment({ userIds: [learner.id],kind: 'course',itemId: '',deadline: '' }); setTab('assignments'); }}>Assign Training</button></div>
+  const renderLearner = (learner: ReportLearner, readOnly = false) => <article className="lp-panel lp-stack" key={learner.id}>
+          <div className="lp-toolbar"><div><h2>{learner.name}</h2><p className="lp-muted">{learner.email} · {learner.department || 'No department'}</p></div>{!readOnly && <button className="lp-button" onClick={() => { setAssignment({ userIds: [learner.id],kind: 'course',itemId: '',deadline: '' }); setTab('assignments'); }}>Assign Training</button>}</div>
           <details open><summary>Courses ({learner.courses.length})</summary><div className="tr-table-wrap"><table className="tr-table"><thead><tr><th>Course</th><th>Progress</th><th>Quiz</th><th>Deadline</th><th>Actions</th></tr></thead><tbody>
-            {learner.courses.map(course => <tr key={course.course_id}><td><strong>{course.title}</strong><small>{course.code} · {course.assigned ? 'Assigned' : 'Self-started / roadmap'}</small></td><td><progress max={100} value={course.percent} aria-label={`${course.title} progress`}/>{course.percent}%</td><td>{course.quiz_score===null ? '—' : `${course.quiz_score}%`}</td><td><span className={course.overdue ? 'tr-overdue' : ''}>{date(course.due_at)}{course.overdue ? ' · Overdue' : ''}</span></td><td><div className="lp-actions">{reminder(learner,'course',course.course_id,course.last_reminder_at)}{course.assigned && course.can_assign && <button className="lp-button" disabled={busy} onClick={() => run(() => teamReportsService.assign(learner.id,'course',course.course_id,undefined,true),'Course assignment removed; learning progress is retained.')}>Unassign</button>}</div></td></tr>)}
+            {learner.courses.map(course => <tr key={course.course_id}><td><strong>{course.title}</strong><small>{course.code} · {course.assigned ? 'Assigned' : 'Self-started / roadmap'}</small></td><td><progress max={100} value={course.percent} aria-label={`${course.title} progress`}/>{course.percent}%</td><td>{course.quiz_score===null ? '—' : `${course.quiz_score}%`}</td><td><span className={course.overdue ? 'tr-overdue' : ''}>{date(course.due_at)}{course.overdue ? ' · Overdue' : ''}</span></td><td><div className="lp-actions">{!readOnly && reminder(learner,'course',course.course_id,course.last_reminder_at)}{!readOnly && course.assigned && course.can_assign && <button className="lp-button" disabled={busy} onClick={() => run(() => teamReportsService.assign(learner.id,'course',course.course_id,undefined,true),'Course assignment removed; learning progress is retained.')}>Unassign</button>}</div></td></tr>)}
           </tbody></table>{!learner.courses.length && <p className="lp-muted">No course activity yet.</p>}</div></details>
-          <details><summary>Learning paths ({learner.paths.length})</summary><div className="lp-stack">{learner.paths.map(path => <div className="tr-training-row" key={path.path_id}><div><strong>{path.name}</strong><small>Version {path.version_number} · {path.source} · {path.completed}/{path.required} required courses</small><span className={path.overdue ? 'tr-overdue' : 'lp-muted'}>{date(path.due_at)}{path.overdue ? ' · Overdue' : ''}</span></div><strong>{path.percent}%</strong><div className="lp-actions">{reminder(learner,'path',path.path_id,path.last_reminder_at)}{path.source==='assigned' && path.can_assign && <button className="lp-button" disabled={busy} onClick={() => run(() => teamReportsService.assign(learner.id,'path',path.path_id,undefined,true),'Roadmap assignment removed; enrolment and learning progress are retained.')}>Unassign</button>}</div></div>)}{!learner.paths.length && <p className="lp-muted">No roadmap enrolments yet.</p>}</div></details>
+          <details><summary>Learning paths ({learner.paths.length})</summary><div className="lp-stack">{learner.paths.map(path => <div className="tr-training-row" key={path.path_id}><div><strong>{path.name}</strong><small>Version {path.version_number} · {path.source} · {path.completed}/{path.required} required courses</small><span className={path.overdue ? 'tr-overdue' : 'lp-muted'}>{date(path.due_at)}{path.overdue ? ' · Overdue' : ''}</span></div><strong>{path.percent}%</strong><div className="lp-actions">{!readOnly && reminder(learner,'path',path.path_id,path.last_reminder_at)}{!readOnly && path.source==='assigned' && path.can_assign && <button className="lp-button" disabled={busy} onClick={() => run(() => teamReportsService.assign(learner.id,'path',path.path_id,undefined,true),'Roadmap assignment removed; enrolment and learning progress are retained.')}>Unassign</button>}</div></div>)}{!learner.paths.length && <p className="lp-muted">No roadmap enrolments yet.</p>}</div></details>
           <details><summary>Skill learning progress ({learner.skills.length})</summary><p className="lp-muted">Skill percentages measure required training completed, not trainer verification.</p><div className="tr-skill-grid">{learner.skills.map(skill => <div className="tr-skill" key={skill.skill_id}><strong>{skill.name}</strong><progress max={100} value={skill.percent} aria-label={`${skill.name} learning progress`}/><span>{skill.percent}% · {skill.completed}/{skill.required} required lessons</span></div>)}{!learner.skills.length && <p className="lp-muted">No linked skills in this reporting scope.</p>}</div></details>
         </article>;
   return <section className="lp-workspace lp-learner tr-page" aria-labelledby="team-report-title">
@@ -150,7 +155,7 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
         <div className="tr-stats">{[['Employees',metrics.learners],['Average course progress',`${metrics.average}%`],['Overdue assignments',metrics.overdue],['Pending practical reviews',metrics.pending]].map(([label,value]) => <article className="lp-panel" key={label}><span className="lp-muted">{label}</span><strong>{value}</strong></article>)}</div>
         <p className="lp-muted">Average is across the displayed employees’ course records, including assigned, self-started, and roadmap courses. Repeated application records count as one course.</p>
         {!isAdminOverview && !visible.length && <div className="lp-empty">{data.learners.length ? 'No employees match these filters.' : userSession.role==='team_leader' ? 'No employees are assigned to your team yet. Open Manage My Team to select your members.' : 'No employee learning activity is available in your reporting scope yet.'}</div>}
-        {isAdminOverview ? <TeamOverviewGroups groups={groupedTeams} renderMember={renderLearner} /> : visible.map(renderLearner)}
+        {isAdminOverview ? <TeamOverviewGroups groups={groupedTeams} leaders={visibleLeaders} renderLeader={leader => renderLearner(leader,true)} renderMember={learner => renderLearner(learner)} /> : visible.map(learner => renderLearner(learner))}
       </>}
       {tab==='assignments' && <form className="lp-panel lp-stack" onSubmit={e => { e.preventDefault(); void (async () => {
         const visibleTraining = assignment.kind==='course' ? assignableCoursesForSelection : assignablePathsForSelection;
@@ -174,7 +179,7 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
           setAssignment(previous => ({ ...previous,userIds: failed,...(!failed.length ? { itemId:'',deadline:'' } : {}) }));
           if (failed.length) setError(`${results.length-failed.length} assignments saved; ${failed.length} failed. ${failures.join(' ')}`);
           else setMessage(`Training assigned to ${results.length} employee${results.length === 1 ? '' : 's'}.`);
-          setData(await teamReportsService.load());
+          setData(await teamReportsService.load(userSession.role==='admin' || userSession.role==='trainer'));
           if (onChanged) await onChanged();
         } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to refresh the report.'); }
         finally { setBusy(false); }
@@ -207,7 +212,7 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
             return [`${person?.name || memberId}: ${reason}`];
           });
           setTeam(previous => ({ ...previous,memberIds: failedIds }));
-          setData(await teamReportsService.load());
+          setData(await teamReportsService.load(userSession.role==='admin' || userSession.role==='trainer'));
           if (onChanged) await onChanged();
           if (failedIds.length) throw new Error(`${results.length-failedIds.length} employees added; ${failedIds.length} failed. ${failureDetails.join(' ')}`);
         },teamAddedMessage); }}>

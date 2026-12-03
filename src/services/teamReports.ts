@@ -22,30 +22,33 @@ export interface ReportPractical {
 }
 export interface TeamReport {
   learners: ReportLearner[]; practicals: ReportPractical[]; assignment_learners: ReportPerson[];
+  leader_progress: ReportLearner[];
   team_candidates: ReportPerson[];
   assignable_courses: ReportTrainingOption[]; assignable_paths: ReportTrainingOption[]; managers: ReportManager[];
   team_members: { manager_id: string; member_id: string }[]; generated_at: string;
 }
-export const emptyTeamReport: TeamReport = { learners: [],practicals: [],assignment_learners: [],team_candidates: [],assignable_courses: [],assignable_paths: [],managers: [],team_members: [],generated_at: '' };
+export const emptyTeamReport: TeamReport = { learners: [],leader_progress: [],practicals: [],assignment_learners: [],team_candidates: [],assignable_courses: [],assignable_paths: [],managers: [],team_members: [],generated_at: '' };
 
 async function rpc(name: string,args?: Record<string,unknown>) {
   if (!isSupabaseConfigured()) throw new Error('Connect Supabase to use Team Reports.');
   const { data,error } = await supabase.rpc(name,args);
   if (error) {
+    if (name==='get_team_leader_learning_progress' && ['PGRST202','42883'].includes(error.code)) throw new Error('Apply the 202612030001_team_leader_progress.sql migration to load team leader progress.');
     if (['PGRST202','42883','42P01','42703'].includes(error.code)) throw new Error(`Team Reports needs the ${name==='get_learning_team_directory' ? '202611020002_team_leader_members.sql' : '202611020001_team_reports.sql'} migration. Apply it in Supabase, then retry.`);
     throw new Error(error.message);
   }
   return data;
 }
 export const teamReportsService = {
-  async load(): Promise<TeamReport> {
-    const results = await Promise.allSettled([rpc('get_team_learning_report'),rpc('get_learning_team_directory')]);
+  async load(includeLeaders = false): Promise<TeamReport> {
+    const results = await Promise.allSettled([rpc('get_team_learning_report'),rpc('get_learning_team_directory'), ...(includeLeaders ? [rpc('get_team_leader_learning_progress')] : [])]);
     for (const result of results) if (result.status==='rejected') throw result.reason;
     const [report,directory] = results.map(result => result.status==='fulfilled' ? result.value : null);
     const result = report;
     if (!result || !directory) throw new Error('The report could not be loaded.');
     return {
       ...result,
+      leader_progress: includeLeaders ? (results[2].status === 'fulfilled' ? results[2].value : []) : [],
       team_candidates: directory.candidates,
       managers: directory.managers,
       team_members: directory.team_members,
