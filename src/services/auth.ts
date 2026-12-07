@@ -12,6 +12,7 @@ export interface UserSessionData {
   role: UserRole;
   email: string;
   department?: string;
+  organizationCode: 'KA' | 'KC';
 }
 
 interface AuthResult {
@@ -24,7 +25,7 @@ interface AuthResult {
 async function getSessionDataFromSupabaseUser(user: User): Promise<UserSessionData> {
   const { data: profile, error } = await supabase
     .from('profiles')
-    .select('full_name, email, role, department')
+    .select('full_name, email, role, department, organization_code')
     .eq('id', user.id)
     .maybeSingle();
 
@@ -40,7 +41,8 @@ async function getSessionDataFromSupabaseUser(user: User): Promise<UserSessionDa
     name: profile?.full_name || metadata.full_name || user.email?.split('@')[0] || 'User',
     role,
     email: user.email || '',
-    department: profile?.department ?? metadata.department
+    department: profile?.department ?? metadata.department,
+    organizationCode: profile?.organization_code === 'KC' ? 'KC' : 'KA'
   };
 }
 
@@ -165,7 +167,8 @@ export async function signUpUser(
         name: normalizedFullName,
         role: role,
         email: normalizedEmail,
-        department
+        department,
+        organizationCode: 'KA'
       }
     };
   }
@@ -211,7 +214,8 @@ export async function signUpUser(
       name: normalizedFullName,
       role: 'employee',
       email: normalizedEmail,
-      department
+      department,
+      organizationCode: 'KA'
     }
   };
 }
@@ -243,7 +247,8 @@ export async function signInUser(
         name: preset ? preset.name : (email.split('@')[0].split('.').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' ') || 'Jessica Taylor'),
         role,
         email,
-        department: preset ? preset.department : 'IT & Administration'
+        department: preset ? preset.department : 'IT & Administration',
+        organizationCode: 'KA'
       }
     };
   }
@@ -272,7 +277,8 @@ export async function signInUser(
     data: {
       name: email.split('@')[0],
       role: 'employee',
-      email
+      email,
+      organizationCode: 'KA'
     }
   };
 }
@@ -297,7 +303,8 @@ export async function signInWithSSO(
         name,
         role,
         email,
-        department
+        department,
+        organizationCode: 'KA'
       }
     };
   }
