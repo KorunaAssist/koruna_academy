@@ -197,6 +197,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const getDefaultAssignmentDueDate = () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
   const [assignmentDueDate, setAssignmentDueDate] = useState<string>(() => getDefaultAssignmentDueDate());
   const [courseForm, setCourseForm] = useState<Omit<Course, 'id' | 'createdBy' | 'rating' | 'lessons'> & { creatorId?: string }>({
+    organizationCode: userSession.organizationCode,
+    organizationAudience: userSession.organizationCode,
     title: '',
     category: 'Mortgage',
     code: '',
@@ -382,7 +384,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     employee: 'Employee',
     team_leader: 'Team Leader',
     trainer: 'Trainer',
-    admin: 'Administrator'
+    admin: 'Administrator',
+    super_admin: 'Super Admin'
   };
 
   // Initials generator
@@ -782,6 +785,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       saved = await dbService.saveCourse({
         id: editingCourseId || visibility?.draftCourseId || `c-${Date.now()}`,
         createdBy: selectedCreatorId,
+        organizationCode: existingCourse?.organizationCode || courseForm.organizationCode || userSession.organizationCode,
+        organizationAudience: courseForm.organizationAudience || existingCourse?.organizationAudience || userSession.organizationCode,
         title: courseForm.title,
         category: courseForm.category,
         rating: editingCourseId ? (courses.find(c => c.id === editingCourseId)?.rating || 4.5) : 4.5,
@@ -829,6 +834,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     showToast(editingCourseId ? `Updated Content: "${saved.title}"` : `Created New Content: "${saved.title}"`);
     setEditingCourseId(null);
     setCourseForm({
+      organizationCode: userSession.organizationCode,
+      organizationAudience: userSession.organizationCode,
       title: '',
       category: 'Mortgage',
       code: '',
@@ -857,6 +864,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     if (!canManageCourse(userSession.role, userSession.id, course.createdBy)) { showToast('You do not have permission to edit this course.'); return; }
     setEditingCourseId(course.id);
     setCourseForm({
+      organizationCode: course.organizationCode || userSession.organizationCode,
+      organizationAudience: course.organizationAudience || course.organizationCode || userSession.organizationCode,
       title: course.title,
       category: course.category,
       code: course.code,
@@ -1294,6 +1303,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       onClick={() => {
                         setEditingCourseId(null);
                         setCourseForm({
+                          organizationCode: userSession.organizationCode,
+                          organizationAudience: userSession.organizationCode,
                           title: '',
                           category: 'Mortgage',
                           code: '',

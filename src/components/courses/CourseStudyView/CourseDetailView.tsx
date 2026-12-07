@@ -987,7 +987,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
       {showCertModal && (
         <CertificateView
           course={studyingCourse}
-          userSession={userSession || { name: 'Jessica Timon', email: '', role: 'employee' }}
+          userSession={userSession || { name: 'Jessica Timon', email: '', role: 'employee', organizationCode: 'KA' }}
           issueDate={formatCertificateIssueDate(currentProgress)}
           certificateId={`CERT-${studyingCourse.id.toUpperCase()}-2026`}
           trainerName={studyingCourse.trainer}

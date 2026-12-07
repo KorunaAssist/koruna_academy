@@ -41,6 +41,7 @@ function SignatureEditor({ user }: { user: DatabaseUser }) {
 interface UserDirectoryViewProps {
   users: DatabaseUser[];
   departments: Department[];
+  canGrantSuperAdmin?: boolean;
   handleUpdateUserRole: (email: string, role: UserRole) => Promise<void>;
   handleUpdateUserDept: (email: string, department: string) => Promise<void>;
   handleDeleteUser: (email: string) => Promise<void>;
@@ -49,6 +50,7 @@ interface UserDirectoryViewProps {
 export const UserDirectoryView: React.FC<UserDirectoryViewProps> = ({
   users,
   departments,
+  canGrantSuperAdmin = false,
   handleUpdateUserRole,
   handleUpdateUserDept,
   handleDeleteUser,
@@ -58,7 +60,7 @@ export const UserDirectoryView: React.FC<UserDirectoryViewProps> = ({
   const [departmentFilters, setDepartmentFilters] = useState<string[]>([]);
   const noDepartmentFilter = '__no_department__';
   const filterDialog = useRef<HTMLDialogElement>(null);
-  const roles: {value: UserRole; label: string}[] = [{value:'employee',label:'Employee'},{value:'trainer',label:'Trainer'},{value:'team_leader',label:'Team Leader'},{value:'admin',label:'Admin'}];
+  const roles: {value: UserRole; label: string}[] = [{value:'employee',label:'Employee'},{value:'trainer',label:'Trainer'},{value:'team_leader',label:'Team Leader'},{value:'admin',label:'Admin'},...(canGrantSuperAdmin ? [{value:'super_admin' as const,label:'Super Admin'}] : [])];
   const filterDepartments = Array.from(new Set([...departments.map(department => department.name), ...users.map(user => user.department).filter(Boolean)])).sort((a,b) => a.localeCompare(b));
   const toggle = <T,>(values: T[], value: T) => values.includes(value) ? values.filter(item => item !== value) : [...values,value];
 
@@ -101,6 +103,7 @@ export const UserDirectoryView: React.FC<UserDirectoryViewProps> = ({
             <tr>
               <th>User</th>
               <th>Role</th>
+              <th>Organisation</th>
               <th>Department</th>
               <th>Trainer signature</th>
               <th className="as-right">Actions</th>
@@ -124,8 +127,10 @@ export const UserDirectoryView: React.FC<UserDirectoryViewProps> = ({
                     <option value="team_leader">Team Leader</option>
                     <option value="trainer">Trainer</option>
                     <option value="admin">Administrator</option>
+                    {canGrantSuperAdmin && <option value="super_admin">Super Admin</option>}
                   </select>
                 </td>
+                <td>{u.organizationCode === 'KC' ? 'KC Training' : 'Koruna Academy'}</td>
                 <td>
                   <select
                     className="as-select as-select--inline"
@@ -139,7 +144,7 @@ export const UserDirectoryView: React.FC<UserDirectoryViewProps> = ({
                     ))}
                   </select>
                 </td>
-                <td>{u.role === 'trainer' || u.role === 'admin' ? <SignatureEditor user={u} /> : <span className="as-cell-sub">Trainers only</span>}</td>
+                <td>{u.role === 'trainer' || u.role === 'admin' || u.role === 'super_admin' ? <SignatureEditor user={u} /> : <span className="as-cell-sub">Trainers only</span>}</td>
                 <td className="as-right">
                   <button
                     type="button"
@@ -154,7 +159,7 @@ export const UserDirectoryView: React.FC<UserDirectoryViewProps> = ({
               </tr>
             ))}
             {filteredUsers.length === 0 && (
-              <tr><td colSpan={5} className="as-center as-cell-sub" style={{ padding: '2rem' }}>No users match your search and filters.</td></tr>
+              <tr><td colSpan={6} className="as-center as-cell-sub" style={{ padding: '2rem' }}>No users match your search and filters.</td></tr>
             )}
           </tbody>
         </table>
