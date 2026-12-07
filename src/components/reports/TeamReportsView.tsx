@@ -11,7 +11,8 @@ import './teamReports.css';
 
 type Tab = 'overview' | 'assignments' | 'practicals' | 'teams' | 'trainer_teams';
 export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' }: { userSession: UserSessionData; onChanged?: () => Promise<void>; initialTab?: Tab }) {
-  const canManageTeams = userSession.role==='admin' || userSession.role==='trainer' || userSession.role==='team_leader';
+  const isAdmin = userSession.role==='admin' || userSession.role==='super_admin';
+  const canManageTeams = isAdmin || userSession.role==='trainer' || userSession.role==='team_leader';
   const [data,setData] = useState<TeamReport>(emptyTeamReport);
   const [loading,setLoading] = useState(true);
   const [refreshing,setRefreshing] = useState(false);
@@ -40,14 +41,14 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
   const [reviewStatus,setReviewStatus] = useState('pending');
   useEffect(() => {
     let active = true;
-    teamReportsService.load(userSession.role==='admin' || userSession.role==='trainer').then(result => { if (active) setData(result); })
+    teamReportsService.load(isAdmin || userSession.role==='trainer').then(result => { if (active) setData(result); })
       .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'Unable to load the report.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  },[userSession.id]);
+  },[userSession.id,userSession.role]);
   const refresh = async () => {
     setRefreshing(true); setError('');
-    try { setData(await teamReportsService.load(userSession.role==='admin' || userSession.role==='trainer')); }
+    try { setData(await teamReportsService.load(isAdmin || userSession.role==='trainer')); }
     catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to refresh the report.'); }
     finally { setRefreshing(false); }
   };
@@ -55,12 +56,12 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
     setBusy(true); setError(''); setMessage('');
     try {
       await work(); setMessage(success);
-      setData(await teamReportsService.load(userSession.role==='admin' || userSession.role==='trainer'));
+      setData(await teamReportsService.load(isAdmin || userSession.role==='trainer'));
       if (onChanged) await onChanged();
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to complete the action.'); }
     finally { setBusy(false); }
   };
-  const isAdminOverview = (userSession.role==='admin' || userSession.role==='trainer') && tab==='overview';
+  const isAdminOverview = (isAdmin || userSession.role==='trainer') && tab==='overview';
   const employeeIds = new Set(data.team_candidates.map(person => person.id));
   const eligibleEmployees = data.learners.filter(learner => employeeIds.has(learner.id));
   const leaderIds = new Set(data.managers.map(person => person.id));
@@ -83,7 +84,7 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
   const assignmentDepartments = [...new Set(data.assignment_learners.map(person => person.department).filter(Boolean))].sort((a,b) => a.localeCompare(b));
   const matchingEmployees = data.assignment_learners.filter(person =>
     `${person.name} ${person.email}`.toLowerCase().includes(employeeSearch.trim().toLowerCase())
-    && (userSession.role==='admin' || userSession.role==='trainer' ? assignmentDepartmentFilter==='all' || person.department===assignmentDepartmentFilter : true)
+    && (isAdmin || userSession.role==='trainer' ? assignmentDepartmentFilter==='all' || person.department===assignmentDepartmentFilter : true)
   );
   const allMatchingSelected = matchingEmployees.length > 0 && matchingEmployees.every(person => assignment.userIds.includes(person.id));
   const selectedAssignmentPeople = data.assignment_learners.filter(person => assignment.userIds.includes(person.id));
@@ -140,16 +141,16 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
           <details><summary>Skill learning progress ({learner.skills.length})</summary><p className="lp-muted">Skill percentages measure required training completed, not trainer verification.</p><div className="tr-skill-grid">{learner.skills.map(skill => <div className="tr-skill" key={skill.skill_id}><strong>{skill.name}</strong><progress max={100} value={skill.percent} aria-label={`${skill.name} learning progress`}/><span>{skill.percent}% · {skill.completed}/{skill.required} required lessons</span></div>)}{!learner.skills.length && <p className="lp-muted">No linked skills in this reporting scope.</p>}</div></details>
         </article>;
   return <section className="lp-workspace lp-learner tr-page" aria-labelledby="team-report-title">
-    <header className="lp-heading"><div><span className="lp-eyebrow">LEARNING OPERATIONS</span><h1 id="team-report-title">Team Reports</h1><p>{userSession.role==='admin' ? 'Learning progress across all employees.' : userSession.role==='team_leader' ? 'Learning progress for employees assigned to your team.' : 'Progress in the courses and roadmaps you manage.'}</p></div><BarChart3 size={42}/></header>
+    <header className="lp-heading"><div><span className="lp-eyebrow">LEARNING OPERATIONS</span><h1 id="team-report-title">Team Reports</h1><p>{isAdmin ? 'Learning progress across your organisation.' : userSession.role==='team_leader' ? 'Learning progress for employees assigned to your team.' : 'Progress in the courses and roadmaps you manage.'}</p></div><BarChart3 size={42}/></header>
     <div className="lp-toolbar"><p className="lp-muted">{data.generated_at ? `Updated ${new Date(data.generated_at).toLocaleString('en-SG',{ timeZone: 'Asia/Singapore' })}` : 'Loading authorised report data.'}</p><button className="lp-button" disabled={busy || refreshing} onClick={() => void refresh()}><RefreshCw size={15}/>{refreshing ? 'Refreshing…' : 'Refresh Report'}</button></div>
     {loading && <p role="status">Loading team reports…</p>}
     {error && <p className="lp-alert" role="alert">{error}</p>}{message && <p className="lp-notice" role="status">{message}</p>}
     {!loading && <>
-      <nav className="tr-tabs" aria-label="Report sections">{(['overview','assignments','practicals',...(canManageTeams ? ['teams'] : []),...(userSession.role==='admin' ? ['trainer_teams'] : [])] as Tab[]).map(item => <button className={`lp-button ${tab===item ? 'primary' : ''}`} key={item} aria-current={tab===item ? 'page' : undefined} onClick={() => setTab(item)}>{({overview:'Team Overview',assignments:'Assign Training',practicals:'Practical Reviews',teams:userSession.role==='admin' ? 'Manage Teams' : 'Manage My Team',trainer_teams:'Manage Trainer Teams'})[item]}</button>)}</nav>
+      <nav className="tr-tabs" aria-label="Report sections">{(['overview','assignments','practicals',...(canManageTeams ? ['teams'] : []),...(isAdmin ? ['trainer_teams'] : [])] as Tab[]).map(item => <button className={`lp-button ${tab===item ? 'primary' : ''}`} key={item} aria-current={tab===item ? 'page' : undefined} onClick={() => setTab(item)}>{({overview:'Team Overview',assignments:'Assign Training',practicals:'Practical Reviews',teams:isAdmin ? 'Manage Teams' : 'Manage My Team',trainer_teams:'Manage Trainer Teams'})[item]}</button>)}</nav>
       {(tab==='overview' || tab==='practicals') && <div className="tr-filters">
         <label className="lp-field">Employee<input type="search" placeholder="Search name or email" value={query} onChange={e => setQuery(e.target.value)}/></label>
         <label className="lp-field">Department<select value={department} onChange={e => setDepartment(e.target.value)}><option value="">All departments</option>{departments.map(d => <option key={d}>{d}</option>)}</select></label>
-        {(userSession.role==='admin' || userSession.role==='trainer') && !!data.managers.length && <label className="lp-field">Team leader<select value={manager} onChange={e => setManager(e.target.value)}><option value="">All teams</option>{data.managers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
+        {(isAdmin || userSession.role==='trainer') && !!data.managers.length && <label className="lp-field">Team leader<select value={manager} onChange={e => setManager(e.target.value)}><option value="">All teams</option>{data.managers.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
         <label className="lp-field">Roadmap<select value={roadmap} onChange={e => setRoadmap(e.target.value)}><option value="">All roadmaps</option>{paths.map(([id,name]) => <option key={id} value={id}>{name}</option>)}</select></label>
         <label className="lp-field">Learning status<select value={status} onChange={e => setStatus(e.target.value)}><option value="">All statuses</option><option value="not_started">Not started</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="overdue">Overdue</option></select></label>
       </div>}
@@ -158,7 +159,7 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
         <p className="lp-muted">Average is across the displayed employees’ course records, including assigned, self-started, and roadmap courses. Repeated application records count as one course.</p>
         {!isAdminOverview && !visible.length && <div className="lp-empty">{data.learners.length ? 'No employees match these filters.' : userSession.role==='team_leader' ? 'No employees are assigned to your team yet. Open Manage My Team to select your members.' : 'No employee learning activity is available in your reporting scope yet.'}</div>}
         {isAdminOverview ? <TeamOverviewGroups groups={groupedTeams} leaders={visibleLeaders} renderLeader={leader => renderLearner(leader,true)} renderMember={learner => renderLearner(learner)} /> : visible.map(learner => renderLearner(learner))}
-        {userSession.role==='admin' && <AdminTrainerTeams/>}
+        {isAdmin && <AdminTrainerTeams/>}
       </>}
       {tab==='assignments' && <form className="lp-panel lp-stack" onSubmit={e => { e.preventDefault(); void (async () => {
         const visibleTraining = assignment.kind==='course' ? assignableCoursesForSelection : assignablePathsForSelection;
@@ -182,14 +183,14 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
           setAssignment(previous => ({ ...previous,userIds: failed,...(!failed.length ? { itemId:'',deadline:'' } : {}) }));
           if (failed.length) setError(`${results.length-failed.length} assignments saved; ${failed.length} failed. ${failures.join(' ')}`);
           else setMessage(`Training assigned to ${results.length} employee${results.length === 1 ? '' : 's'}.`);
-          setData(await teamReportsService.load(userSession.role==='admin' || userSession.role==='trainer'));
+          setData(await teamReportsService.load(isAdmin || userSession.role==='trainer'));
           if (onChanged) await onChanged();
         } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to refresh the report.'); }
         finally { setBusy(false); }
       })(); }}>
         <h2>Assign Training</h2>{userSession.role==='team_leader' && <p className="lp-muted">You can assign only courses and learning paths shared with your department, and only to your team members.</p>}<div><button type="button" className="lp-button" disabled={busy} onClick={() => setSelectingEmployees(true)}>Select employees · {assignment.userIds.length} selected</button></div>
         {!!assignment.userIds.length && <p className="lp-muted">Training is filtered by the selected employees’ departments{selectedAssignmentDepartments.length ? `: ${selectedAssignmentDepartments.join(', ')}` : ''}. Only training available to all selected departments can be assigned.</p>}
-        {selectingEmployees && <div className="lp-overlay" onClick={() => setSelectingEmployees(false)}><section className="lp-dialog lp-stack tr-employee-dialog" role="dialog" aria-modal="true" aria-labelledby="tr-employee-title" onClick={event => event.stopPropagation()} onKeyDown={event => { if (event.key === 'Escape') setSelectingEmployees(false); }}><div className="lp-toolbar"><h2 id="tr-employee-title">Select employees</h2><button type="button" className="lp-icon" aria-label="Close employee selection" onClick={() => setSelectingEmployees(false)}>×</button></div><label className="lp-field">Search employees<input type="search" placeholder="Search name or email" value={employeeSearch} onChange={event => setEmployeeSearch(event.target.value)}/></label>{(userSession.role==='admin' || userSession.role==='trainer') && <div className="lp-stack"><strong>Department</strong><div className="tr-filter-chips" role="group" aria-label="Filter employees by department"><button type="button" className={assignmentDepartmentFilter==='all' ? 'selected' : ''} aria-pressed={assignmentDepartmentFilter==='all'} onClick={() => setAssignmentDepartmentFilter('all')}>All departments</button>{assignmentDepartments.map(department => <button type="button" key={department} className={assignmentDepartmentFilter===department ? 'selected' : ''} aria-pressed={assignmentDepartmentFilter===department} onClick={() => setAssignmentDepartmentFilter(assignmentDepartmentFilter===department ? 'all' : department)}>{department}</button>)}</div></div>}<div className="lp-toolbar"><span>{assignment.userIds.length} selected · {matchingEmployees.length} shown</span><button type="button" className="lp-button" disabled={!matchingEmployees.length} onClick={() => setAssignment(previous => ({ ...previous,itemId:'',userIds:allMatchingSelected ? previous.userIds.filter(id => !matchingEmployees.some(person => person.id === id)) : Array.from(new Set([...previous.userIds,...matchingEmployees.map(person => person.id)])) }))}>{allMatchingSelected ? 'Deselect All Shown' : 'Select All Shown'}</button></div><div className="tr-assign-list">{matchingEmployees.map(person => <label className="lp-check" key={person.id}><input type="checkbox" checked={assignment.userIds.includes(person.id)} onChange={event => setAssignment(previous => ({ ...previous,itemId:'',userIds:event.target.checked ? [...previous.userIds,person.id] : previous.userIds.filter(id => id !== person.id) }))}/><span>{person.name}<small>{person.email}{person.department ? ` · ${person.department}` : ''}</small></span></label>)}{!matchingEmployees.length && <p className="lp-muted">No employees match your search and department filter.</p>}</div><div className="lp-actions"><button type="button" className="lp-button primary" onClick={() => setSelectingEmployees(false)}>Done</button></div></section></div>}
+        {selectingEmployees && <div className="lp-overlay" onClick={() => setSelectingEmployees(false)}><section className="lp-dialog lp-stack tr-employee-dialog" role="dialog" aria-modal="true" aria-labelledby="tr-employee-title" onClick={event => event.stopPropagation()} onKeyDown={event => { if (event.key === 'Escape') setSelectingEmployees(false); }}><div className="lp-toolbar"><h2 id="tr-employee-title">Select employees</h2><button type="button" className="lp-icon" aria-label="Close employee selection" onClick={() => setSelectingEmployees(false)}>×</button></div><label className="lp-field">Search employees<input type="search" placeholder="Search name or email" value={employeeSearch} onChange={event => setEmployeeSearch(event.target.value)}/></label>{(isAdmin || userSession.role==='trainer') && <div className="lp-stack"><strong>Department</strong><div className="tr-filter-chips" role="group" aria-label="Filter employees by department"><button type="button" className={assignmentDepartmentFilter==='all' ? 'selected' : ''} aria-pressed={assignmentDepartmentFilter==='all'} onClick={() => setAssignmentDepartmentFilter('all')}>All departments</button>{assignmentDepartments.map(department => <button type="button" key={department} className={assignmentDepartmentFilter===department ? 'selected' : ''} aria-pressed={assignmentDepartmentFilter===department} onClick={() => setAssignmentDepartmentFilter(assignmentDepartmentFilter===department ? 'all' : department)}>{department}</button>)}</div></div>}<div className="lp-toolbar"><span>{assignment.userIds.length} selected · {matchingEmployees.length} shown</span><button type="button" className="lp-button" disabled={!matchingEmployees.length} onClick={() => setAssignment(previous => ({ ...previous,itemId:'',userIds:allMatchingSelected ? previous.userIds.filter(id => !matchingEmployees.some(person => person.id === id)) : Array.from(new Set([...previous.userIds,...matchingEmployees.map(person => person.id)])) }))}>{allMatchingSelected ? 'Deselect All Shown' : 'Select All Shown'}</button></div><div className="tr-assign-list">{matchingEmployees.map(person => <label className="lp-check" key={person.id}><input type="checkbox" checked={assignment.userIds.includes(person.id)} onChange={event => setAssignment(previous => ({ ...previous,itemId:'',userIds:event.target.checked ? [...previous.userIds,person.id] : previous.userIds.filter(id => id !== person.id) }))}/><span>{person.name}<small>{person.email}{person.department ? ` · ${person.department}` : ''}</small></span></label>)}{!matchingEmployees.length && <p className="lp-muted">No employees match your search and department filter.</p>}</div><div className="lp-actions"><button type="button" className="lp-button primary" onClick={() => setSelectingEmployees(false)}>Done</button></div></section></div>}
         <div className="tr-filters">
           <label className="lp-field">Training type<select disabled={busy} value={assignment.kind} onChange={e => setAssignment({ ...assignment,kind: e.target.value as 'course' | 'path',itemId: '' })}><option value="course">Course</option><option value="path">Learning path</option></select></label>
           <label className="lp-field">Training<select required disabled={busy} value={assignment.itemId} onChange={e => setAssignment({ ...assignment,itemId: e.target.value })}><option value="">Choose training</option>{(assignment.kind==='course' ? assignableCoursesForSelection : assignablePathsForSelection).map(option => <option key={option.id} value={option.id}>{option.name}</option>)}</select>{!!assignment.userIds.length && !(assignment.kind==='course' ? assignableCoursesForSelection : assignablePathsForSelection).length && <small>No training is available to all selected employees’ departments.</small>}</label>
@@ -203,7 +204,7 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
         {!data.practicals.some(p => visible.some(l => l.id===p.user_id) && (!reviewStatus || p.status===reviewStatus)) && <p className="lp-empty">No practical submissions match these filters.</p>}
       </section>}
       {tab==='teams' && userSession.role==='trainer' && <TrainerTeamManager/>}
-      {tab==='trainer_teams' && userSession.role==='admin' && <AdminTrainerTeams manage/>}
+      {tab==='trainer_teams' && isAdmin && <AdminTrainerTeams manage/>}
       {tab==='teams' && canManageTeams && userSession.role!=='trainer' && <section className="lp-stack">
         <form className="lp-panel lp-stack" onSubmit={e => { e.preventDefault(); void run(async () => {
           if (!activeTeamManagerId || !team.memberIds.length) throw new Error('Select a team leader and at least one employee.');
@@ -217,7 +218,7 @@ export function TeamReportsView({ userSession,onChanged,initialTab = 'overview' 
             return [`${person?.name || memberId}: ${reason}`];
           });
           setTeam(previous => ({ ...previous,memberIds: failedIds }));
-          setData(await teamReportsService.load(userSession.role==='admin' || userSession.role==='trainer'));
+          setData(await teamReportsService.load(isAdmin || userSession.role==='trainer'));
           if (onChanged) await onChanged();
           if (failedIds.length) throw new Error(`${results.length-failedIds.length} employees added; ${failedIds.length} failed. ${failureDetails.join(' ')}`);
         },teamAddedMessage); }}>

@@ -72,7 +72,7 @@ export const CourseStudyView: React.FC<CourseStudyViewProps> = ({
   showToast
 }) => {
   const canAssignCourses = React.useMemo(() => {
-    return userSession.role === 'admin' || userSession.role === 'team_leader' || userSession.role === 'trainer';
+    return userSession.role === 'admin' || userSession.role === 'super_admin' || userSession.role === 'team_leader' || userSession.role === 'trainer';
   }, [userSession.role]);
 
   // If activeLessonIdx is -1, show the Course Detail page

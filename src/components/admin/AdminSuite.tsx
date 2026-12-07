@@ -563,6 +563,7 @@ export const AdminSuite: React.FC<AdminSuiteProps> = ({
         <UserDirectoryView
           users={users}
           departments={departments}
+          canGrantSuperAdmin={userSession.role === 'super_admin'}
           handleUpdateUserRole={handleUpdateUserRole}
           handleUpdateUserDept={handleUpdateUserDept}
           handleDeleteUser={handleDeleteUser}

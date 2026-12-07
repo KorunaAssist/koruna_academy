@@ -51,7 +51,7 @@ export const CertificateTemplateView: React.FC<CertificateTemplateViewProps> = (
               setTrainerSig(users.find(user => user.id === event.target.value)?.name || '');
             }}>
               <option value="">No signature</option>
-              {users.filter(user => user.role === 'trainer' || user.role === 'admin').map(user => <option key={user.id} value={user.id}>{user.name}</option>)}
+              {users.filter(user => user.role === 'trainer' || user.role === 'admin' || user.role === 'super_admin').map(user => <option key={user.id} value={user.id}>{user.name}</option>)}
             </select>
             <p className="as-cell-sub">Uses the signature saved in User Directory. Issued certificates use the course creator’s signature automatically.</p>
             <label className="as-label" htmlFor="cert-trainer">Trainer name</label>

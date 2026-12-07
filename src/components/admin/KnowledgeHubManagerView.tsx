@@ -31,10 +31,12 @@ export const KnowledgeHubManagerView: React.FC<{ userSession: UserSessionData; s
       if (file) {
         if (isSupabaseConfigured()) {
           const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-');
-          const path = `knowledge-hub/${Date.now()}-${safeName}`;
+          const path = `${userSession.organizationCode}/knowledge-hub/${Date.now()}-${safeName}`;
           const { error } = await supabase.storage.from('course-documents').upload(path, file, { cacheControl: '3600', upsert: false });
           if (error) throw new Error(`Upload failed: ${error.message}`);
-          fileUrl = supabase.storage.from('course-documents').getPublicUrl(path).data.publicUrl;
+          const { data,error: signedError } = await supabase.storage.from('course-documents').createSignedUrl(path,3600);
+          if (signedError || !data?.signedUrl) throw new Error('Unable to create a secure download link.');
+          fileUrl = data.signedUrl;
         } else {
           fileUrl = await new Promise<string>((resolve, reject) => {
             const reader = new FileReader();

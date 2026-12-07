@@ -122,7 +122,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
       <aside className={`koruna-sidebar ${isMobileSidebarOpen ? 'mobile-open' : ''}`}>
         <div className="koruna-sidebar-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}>
-          {userSession.role === 'admin' && activeTab === 'admin_suite' ? (
+          {(userSession.role === 'admin' || userSession.role === 'super_admin') && activeTab === 'admin_suite' ? (
             flipBrand
           ) : userSession.role === 'trainer' && activeTab === 'admin_suite' ? (
             <div
