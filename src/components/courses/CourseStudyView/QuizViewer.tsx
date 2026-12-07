@@ -166,7 +166,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
           issueDate={formatCertificateIssueDate(userProgress
             .filter(p => p.courseId === studyingCourse.id && p.progressPercent >= 100)
             .sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''))[0])}
-          userSession={userSession || { name: 'Valued Learner', email: '', role: 'employee' }}
+          userSession={userSession || { name: 'Valued Learner', email: '', role: 'employee', organizationCode: 'KA' }}
           trainerName={studyingCourse.trainer}
           onBack={onDone || (() => setStudyingCourse?.(null))}
           onDone={onDone || (() => { if (setStudyingCourse) setStudyingCourse(null); else setActiveLessonIdx(0); })}

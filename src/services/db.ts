@@ -3,6 +3,7 @@ import type { UserRole } from './auth';
 import { persistProgress, learnerProgressFields, writeCompatibleProgress } from './progressPersistence';
 import { completionActivityDate } from './certificateDate';
 import { USER_ROLES, isUserRole, rolePermissions } from './authorization';
+import { canonicalStorageUrl, resolvePrivateStorageUrl } from './privateStorage';
 
 export interface Lesson {
   id: string;
@@ -32,6 +33,8 @@ export interface CourseAssignment {
 
 export interface Course {
   id: string;
+  organizationCode?: 'KA' | 'KC';
+  organizationAudience?: 'KA' | 'KC' | 'shared';
   allDepartments?: boolean;
   departmentIds?: string[];
   skillIds?: string[];
@@ -191,6 +194,7 @@ export interface DatabaseUser {
   email: string;
   role: UserRole;
   department: string;
+  organizationCode?: 'KA' | 'KC';
   createdAt: string;
 }
 
@@ -421,6 +425,8 @@ const mapDBCourse = (db: any): Course => {
 
   return {
     id: db.id,
+    organizationCode: db.organization_code === 'KC' ? 'KC' : 'KA',
+    organizationAudience: ['KA','KC','shared'].includes(db.organization_audience) ? db.organization_audience : (db.organization_code === 'KC' ? 'KC' : 'KA'),
     allDepartments: db.all_departments !== false,
     createdBy: db.created_by ?? null,
     skillIds: db.skill_ids || [],
@@ -448,6 +454,8 @@ const mapDBCourse = (db: any): Course => {
 const mapCourseToDB = (c: Course) => {
   return {
     id: c.id,
+    ...(c.organizationCode ? { organization_code: c.organizationCode } : {}),
+    ...(c.organizationAudience ? { organization_audience: c.organizationAudience } : {}),
     ...(c.createdBy !== undefined ? { created_by: c.createdBy } : {}),
     ...(c.skillIds !== undefined ? { skill_ids: c.skillIds } : {}),
     title: c.title,
@@ -457,11 +465,11 @@ const mapCourseToDB = (c: Course) => {
     level: c.level,
     description: c.description,
     img_bg: c.imgBg,
-    image_url: c.imageUrl || null,
+    image_url: canonicalStorageUrl(c.imageUrl),
     lessons: JSON.stringify(c.lessons || []),
     quiz: JSON.stringify(c.quiz || []),
     assigned_users: JSON.stringify(c.assignedUsers || []),
-    attachments: JSON.stringify(c.attachments || []),
+    attachments: JSON.stringify((c.attachments || []).map(file => ({ ...file,url: canonicalStorageUrl(file.url) || file.url }))),
     trainer: c.trainer || null,
     requirements: JSON.stringify(c.requirements || []),
     content_type: c.contentType || 'course',
@@ -757,12 +765,12 @@ export const dbService = {
       try {
         const { data, error } = await supabase.from('knowledge_hub_resources').select('*').order('created_at', { ascending: false });
         if (!error && data) {
-          return data.map((resource: any) => ({
+          return Promise.all(data.map(async (resource: any) => ({
             id: String(resource.id), title: resource.title, section: resource.section,
             description: resource.description || '', content: resource.content || undefined,
-            fileName: resource.file_name || undefined, fileUrl: resource.file_url || undefined,
+            fileName: resource.file_name || undefined, fileUrl: await resolvePrivateStorageUrl(resource.file_url),
             createdAt: resource.created_at, createdBy: resource.created_by || undefined
-          }));
+          })));
         }
       } catch (err) {
         console.warn('Unable to load Knowledge Hub resources from Supabase:', err);
@@ -778,7 +786,7 @@ export const dbService = {
       try {
         const { error } = await supabase.from('knowledge_hub_resources').upsert({
           id: resource.id, title: resource.title, section: resource.section, description: resource.description,
-          content: resource.content || null, file_name: resource.fileName || null, file_url: resource.fileUrl || null,
+          content: resource.content || null, file_name: resource.fileName || null, file_url: canonicalStorageUrl(resource.fileUrl),
           created_at: resource.createdAt, created_by: resource.createdBy || null
         });
         if (error) console.warn('Unable to save Knowledge Hub resource to Supabase:', error.message);
@@ -933,9 +941,9 @@ export const dbService = {
   // --- USERS ---
   async getUsers(): Promise<DatabaseUser[]> {
     if (isSupabaseConfigured()) {
-      const { data, error } = await supabase.from('profiles').select('id, user_id, full_name, email, role, department, created_at');
+      const { data, error } = await supabase.from('profiles').select('id, user_id, full_name, email, role, department, organization_code, created_at');
       if (error) throw new Error('Unable to load the authorized user directory.');
-      return (data || []).map(u => ({ id: u.id, userId: u.user_id, name: u.full_name, email: u.email, role: u.role, department: u.department, createdAt: u.created_at }));
+      return (data || []).map(u => ({ id: u.id, userId: u.user_id, name: u.full_name, email: u.email, role: u.role, department: u.department, organizationCode: u.organization_code === 'KC' ? 'KC' : 'KA', createdAt: u.created_at }));
     }
     return getStorageItem<DatabaseUser[]>('koruna_users', DEFAULT_USERS);
   },
@@ -1061,7 +1069,12 @@ export const dbService = {
         c.departmentIds = visibilityMap[c.id] || [];
         courseMap.set(c.id, c);
       });
-      return filterStaticSeeds(Array.from(courseMap.values()));
+      const loadedCourses = filterStaticSeeds(Array.from(courseMap.values()));
+      return Promise.all(loadedCourses.map(async course => ({
+        ...course,
+        imageUrl: await resolvePrivateStorageUrl(course.imageUrl),
+        attachments: await Promise.all((course.attachments || []).map(async file => ({ ...file,url: await resolvePrivateStorageUrl(file.url) || '' })))
+      })));
     }
 
     if (isSupabaseConfigured()) throw new Error('Unable to load authorized courses.');
@@ -1092,7 +1105,8 @@ export const dbService = {
       }
       if (result.error || !result.data) throw new Error(result.error?.message || 'Course save was not confirmed.');
       this.notifyCoursesChanged();
-      return mapDBCourse(result.data);
+      const saved = mapDBCourse(result.data);
+      return { ...saved,imageUrl: await resolvePrivateStorageUrl(saved.imageUrl),attachments: await Promise.all((saved.attachments || []).map(async file => ({...file,url:await resolvePrivateStorageUrl(file.url)||''}))) };
     }
     const key = course.contentType === 'document' ? 'koruna_documents' : 'koruna_courses';
     const items = getStorageItem<Course[]>(key, []);

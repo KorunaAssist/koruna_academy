@@ -24,7 +24,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     employee: 'Employee',
     team_leader: 'Team Leader',
     trainer: 'Trainer',
-    admin: 'Administrator'
+  admin: 'Administrator',
+  super_admin: 'Super Admin'
   };
 
   return (
@@ -103,7 +104,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           )}
 
           {/* Trainer & Admin only */}
-          {(userSession.role === 'admin' || userSession.role === 'trainer') && (
+          {(userSession.role === 'admin' || userSession.role === 'super_admin' || userSession.role === 'trainer') && (
             <button
               onClick={() => onTabChange?.('admin_suite')}
               style={{

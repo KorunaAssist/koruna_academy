@@ -70,7 +70,7 @@ const cardStyle: React.CSSProperties = {
 const canDeletePost = (post: PostItem, userSession: UserSessionData): boolean => {
   if (!userSession) return false;
   // Admin role can delete any post
-  if (userSession.role === 'admin') return true;
+  if (userSession.role === 'admin' || userSession.role === 'super_admin') return true;
   // Post author can delete their own post (match by email or name)
   if (post.authorEmail && userSession.email && post.authorEmail.toLowerCase() === userSession.email.toLowerCase()) {
     return true;

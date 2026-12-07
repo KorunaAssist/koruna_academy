@@ -10,7 +10,7 @@ import '../career/careerPaths.css';
 
 const newStage = (): CareerStage => ({id:crypto.randomUUID(),title:'',description:'',course_ids:[],roadmap_version_ids:[],skills:[]});
 export function CareerPathsManager({userSession,courses}: {userSession: UserSessionData; courses: Course[]}) {
-  const canManage = userSession.role==='admin' || userSession.role==='trainer';
+  const canManage = userSession.role==='admin' || userSession.role==='super_admin' || userSession.role==='trainer';
   const [data,setData] = useState<CareerWorkspace | null>(null);
   const [refresh,setRefresh] = useState(0);
   const [loading,setLoading] = useState(true);
@@ -41,7 +41,7 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
     return () => {active=false;};
   },[userSession.id,canManage,refresh]);
   if (!canManage) return <p role="alert">Only admins and trainers can manage career paths.</p>;
-  const owned = data?.paths.filter(path => userSession.role==='admin' || path.created_by===userSession.id) || [];
+  const owned = data?.paths.filter(path => userSession.role==='admin' || userSession.role==='super_admin' || path.created_by===userSession.id) || [];
   const edit = (path?: CareerPath,copy=false) => {
     setId(copy ? undefined : path?.id);setName(path?.name || '');setDescription(path?.description || '');
     setAllDepartments(path?.all_departments !== false);setDepartmentIds(path ? data?.visibility.filter(link => link.career_path_id===path.id).map(link => link.department_id) || [] : []);

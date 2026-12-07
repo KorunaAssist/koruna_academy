@@ -1,4 +1,4 @@
-export const USER_ROLES = ['employee', 'team_leader', 'trainer', 'admin'] as const;
+export const USER_ROLES = ['employee', 'team_leader', 'trainer', 'admin', 'super_admin'] as const;
 export type UserRole = typeof USER_ROLES[number];
 export type Capability = 'viewDashboard' | 'studyCourses' | 'viewTeamReports' | 'assignCourses' | 'approveAssessments' | 'editCourses' | 'manageUsers' | 'systemSettings';
 
@@ -17,7 +17,7 @@ export function profileRole(value: unknown): UserRole {
 
 export function can(role: unknown, capability: Capability): boolean {
   if (!isUserRole(role)) return false;
-  if (role === 'admin') return true;
+  if (role === 'admin' || role === 'super_admin') return true;
   if (capability === 'viewDashboard' || capability === 'studyCourses') return true;
   if (capability === 'viewTeamReports' || capability === 'assignCourses' || capability === 'approveAssessments') return role === 'trainer' || role === 'team_leader';
   if (capability === 'editCourses') return role === 'trainer';
@@ -30,25 +30,25 @@ export function rolePermissions(role: UserRole): Record<Capability, boolean> {
 
 export function canAccessTab(role: unknown, tab: string): boolean {
   if (!isUserRole(role)) return false;
-  if (tab === 'admin_suite') return role === 'admin' || role === 'trainer';
+  if (tab === 'admin_suite') return role === 'admin' || role === 'super_admin' || role === 'trainer';
   if (tab === 'team_reports') return can(role, 'viewTeamReports');
   return LEARNING_TABS.has(tab);
 }
 
 export function safeTab(role: UserRole, tab: string | null): string {
   if (tab && canAccessTab(role, tab)) return tab;
-  return role === 'admin' || role === 'trainer' ? 'admin_suite' : 'dashboard';
+  return role === 'admin' || role === 'super_admin' || role === 'trainer' ? 'admin_suite' : 'dashboard';
 }
 
 export function defaultTab(role: UserRole,savedTab: string | null): string {
-  const workspace = role==='team_leader' ? 'team_reports' : role==='admin' || role==='trainer' ? 'admin_suite' : 'dashboard';
+  const workspace = role==='team_leader' ? 'team_reports' : role==='admin' || role==='super_admin' || role==='trainer' ? 'admin_suite' : 'dashboard';
   return savedTab && savedTab!=='dashboard' && canAccessTab(role,savedTab) ? savedTab : workspace;
 }
 
 export function canAccessAdminTab(role: unknown, tab: string): boolean {
-  return role === 'admin' ? ADMIN_TABS.has(tab) : role === 'trainer' && TRAINER_TABS.has(tab);
+  return role === 'admin' || role === 'super_admin' ? ADMIN_TABS.has(tab) : role === 'trainer' && TRAINER_TABS.has(tab);
 }
 
 export function canManageCourse(role: unknown, userId: string | undefined, ownerId: string | null | undefined): boolean {
-  return role === 'admin' || (role === 'trainer' && Boolean(userId) && userId === ownerId);
+  return role === 'admin' || role === 'super_admin' || (role === 'trainer' && Boolean(userId) && userId === ownerId);
 }

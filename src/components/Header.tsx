@@ -40,7 +40,8 @@ const roleDisplayNames: Record<UserRole, string> = {
   employee: 'Employee',
   team_leader: 'Team Leader',
   trainer: 'Trainer',
-  admin: 'Administrator'
+  admin: 'Administrator',
+  super_admin: 'Super Admin'
 };
 
 const defaultFormatNotificationTime = (dateStr: string) => {
@@ -153,7 +154,7 @@ export const HeaderActions: React.FC<HeaderActionsProps> = ({
   return (
     <div className="kh-header-right">
       {/* View Mode Switcher Pill */}
-      {(userSession.role === 'admin' || userSession.role === 'trainer' || userSession.role === 'team_leader') && (
+      {(userSession.role === 'admin' || userSession.role === 'super_admin' || userSession.role === 'trainer' || userSession.role === 'team_leader') && (
         <div style={{ position: 'relative' }} ref={viewMenuRef}>
           <button
             className="kh-view-pill"

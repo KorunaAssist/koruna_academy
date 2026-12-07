@@ -25,6 +25,8 @@ export interface ContentCreatorViewProps {
   setAssignmentDueDate: React.Dispatch<React.SetStateAction<string>>;
   courseForm: {
     title: string;
+    organizationCode?: 'KA' | 'KC';
+    organizationAudience?: 'KA' | 'KC' | 'shared';
     category: string;
     code: string;
     level: 'Beginner' | 'Intermediate' | 'Advanced';
@@ -271,11 +273,13 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
   },[editingCourseId]);
 
   const isDocument = courseForm.contentType === 'document';
-  const canReassignCreator = userSession?.role === 'admin';
+  const canReassignCreator = userSession?.role === 'admin' || userSession?.role === 'super_admin';
   const eligibleCreators = users.filter(user => user.role === 'trainer' || user.id === userSession?.id);
   const selectedCreator = eligibleCreators.find(user => user.id === courseForm.creatorId) ||
     eligibleCreators.find(user => user.id === userSession?.id);
   const patch = (p: Record<string, any>) => setCourseForm((prev: any) => ({ ...prev, ...p }));
+  const currentOrganizationCode = courseForm.organizationCode || userSession?.organizationCode || 'KA';
+  const currentOrganizationName = currentOrganizationCode === 'KC' ? 'KC Training' : 'Koruna Academy';
   const selectedSkillIds = courseForm.skillIds || [];
   const visibleSkills = skills.filter(skill => (!skill.archived || selectedSkillIds.includes(skill.id)) && skill.name.toLowerCase().includes(skillSearch.trim().toLowerCase()));
   const toggleCourseSkill = (id: string,checked: boolean) => {
@@ -298,12 +302,12 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
     try {
       if (isSupabaseConfigured()) {
         const ext = file.name.split('.').pop() || 'png';
-        const path = `course-card-images/card-img-${Date.now()}-${Math.random().toString(36).substring(2, 7)}.${ext}`;
+        const path = `${currentOrganizationCode}/course-card-images/card-img-${Date.now()}-${Math.random().toString(36).substring(2, 7)}.${ext}`;
         const { error } = await supabase.storage.from('course-documents').upload(path, file, { cacheControl: '3600', upsert: true });
         if (!error) {
-          const { data } = supabase.storage.from('course-documents').getPublicUrl(path);
-          if (data?.publicUrl) {
-            patch({ imageUrl: data.publicUrl });
+          const { data } = await supabase.storage.from('course-documents').createSignedUrl(path,3600);
+          if (data?.signedUrl) {
+            patch({ imageUrl: data.signedUrl });
             showToast('Cover image uploaded.');
             setIsCardImageUploading(false);
             return;
@@ -327,11 +331,12 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
       const uploaded = await Promise.all(
         Array.from(files).map(async (file) => {
           if (isSupabaseConfigured()) {
-            const path = `course-attachments/${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${file.name.split('.').pop()}`;
+            const path = `${currentOrganizationCode}/course-attachments/${Date.now()}_${Math.random().toString(36).substring(2, 9)}.${file.name.split('.').pop()}`;
             const { error } = await supabase.storage.from('course-documents').upload(path, file, { cacheControl: '3600', upsert: false });
             if (error) throw new Error(`Upload failed for ${file.name}: ${error.message}`);
-            const { data } = supabase.storage.from('course-documents').getPublicUrl(path);
-            return { name: file.name, url: data.publicUrl, size: file.size };
+            const { data,error: signedError } = await supabase.storage.from('course-documents').createSignedUrl(path,3600);
+            if (signedError || !data?.signedUrl) throw new Error(`Unable to create a secure download link for ${file.name}.`);
+            return { name: file.name, url: data.signedUrl, size: file.size };
           }
           return new Promise<{ name: string; url: string; size: number }>((resolve, reject) => {
             const r = new FileReader();
@@ -589,6 +594,21 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
                   <FileText size={14} /> Policy & document
                 </button>
               </div>
+
+              {userSession?.role === 'super_admin' && <label className="cc-f span2">
+                <span>Content owner organisation</span>
+                <select className="cc-in" value={currentOrganizationCode} onChange={event => patch({ organizationCode: event.target.value, organizationAudience: event.target.value })}>
+                  <option value="KA">Koruna Academy</option><option value="KC">KC Training</option>
+                </select>
+              </label>}
+              <label className="cc-f span2">
+                <span>Organisation access</span>
+                <select className="cc-in" value={courseForm.organizationAudience || currentOrganizationCode} onChange={event => patch({ organizationAudience: event.target.value })}>
+                  <option value={currentOrganizationCode}>{currentOrganizationName} only</option>
+                  <option value="shared">Shared with KA and KC</option>
+                </select>
+                <small>Shared content keeps its creating organisation but is visible to employees in both organisations.</small>
+              </label>
 
               <div className="cc-fields">
                 <label className="cc-f span2">
