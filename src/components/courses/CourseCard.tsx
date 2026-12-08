@@ -294,6 +294,7 @@ interface CourseCardProps {
   dueDate?: string;
   applicationId?: number | null;
   onActionClick?: () => void;
+  actionLabel?: string;
   onEditClick?: () => void;
   onFeedbackClick?: () => void;
   onDeleteClick?: () => void;
@@ -310,6 +311,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
   dueDate,
   applicationId = null,
   onActionClick,
+  actionLabel,
   onEditClick,
   onFeedbackClick,
   onDeleteClick,
@@ -395,12 +397,12 @@ export const CourseCard: React.FC<CourseCardProps> = ({
           {course.description}
         </p>
         <div style={{ display: 'flex', gap: '0.5rem', marginTop: 'auto' }}>
-          <button className="btn-koruna-solid" style={{ flex: 1 }} onClick={onActionClick}>
-            View Course
+          <button type="button" className="btn-koruna-solid" style={{ flex: 1 }} onClick={onActionClick}>
+            {actionLabel || 'View Course'}
           </button>
-          <button className="btn-koruna-outline" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 0.75rem' }} onClick={onEditClick}>
+          {onEditClick && <button type="button" className="btn-koruna-outline" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 0.75rem' }} onClick={onEditClick}>
             <Edit size={16} />
-          </button>
+          </button>}
         </div>
       </div>
     );

@@ -12,6 +12,7 @@ import { skillsService,type Skill } from '../../services/skills';
 import { courseSurveyService,type CourseSurvey,type SurveyQuestion } from '../../services/courseSurveys';
 import { LoadingModal } from '../LoadingModal';
 import type { CourseVisibility } from '../../services/courseVisibility';
+import { CourseCreatorPreview } from './CourseCreatorPreview';
 
 export interface ContentCreatorViewProps {
   userSession?: UserSessionData;
@@ -217,6 +218,7 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
   const [expanded, setExpanded] = useState<Record<number, boolean>>({ 0: true });
   const [videoModal, setVideoModal] = useState<string | null>(null);
   const [docPreview, setDocPreview] = useState(false);
+  const [showCoursePreview, setShowCoursePreview] = useState(false);
   const [quizTest, setQuizTest] = useState(false);
   const [showTips, setShowTips] = useState(false);
   const [customCategories,setCustomCategories] = useState<string[]>([]);
@@ -493,9 +495,9 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
     requiresCertification: courseForm.requiresCertification !== false,
     documentContent: courseForm.documentContent || '',
     acknowledgmentText: courseForm.acknowledgmentText || '',
-    lessons: courseLessons as Lesson[],
-    quiz: courseQuiz
-  }), [courseForm, courseLessons, courseQuiz, editingCourseId, isDocument]);
+    lessons: isDocument ? [{id:'preview-document',title:courseForm.title,content:courseForm.documentContent || courseForm.description || '',moduleId:'m1',moduleTitle:'Document'}] : courseLessons.map((lesson,index) => ({...lesson,id:(lesson as Lesson).id || `preview-lesson-${index}`,moduleTitle:courseModules.find(module => module.id === lesson.moduleId)?.title || lesson.moduleTitle || 'Introduction'})),
+    quiz: isDocument ? [] : courseQuiz
+  }), [courseForm, courseLessons, courseQuiz, courseModules, editingCourseId, isDocument]);
 
   const attachments = courseForm.attachments || [];
 
@@ -1203,7 +1205,7 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
                   <Eye size={17} />
                 </div>
                 <div className="cc-preview-shell">
-                  <CourseCard course={previewCourse} variant="trainer" />
+                  <CourseCard course={previewCourse} variant="trainer" actionLabel="Preview Course" onActionClick={() => setShowCoursePreview(true)} />
                 </div>
               </section>
             </div>
@@ -1211,6 +1213,8 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
         )}
 
       </form>
+
+      {showCoursePreview && <CourseCreatorPreview course={previewCourse} userSession={userSession} onClose={() => setShowCoursePreview(false)}/>}
 
       <dialog ref={publishDialogRef} className="cc-publish-dialog" aria-labelledby="cc-publish-title" aria-describedby="cc-publish-description" onCancel={() => setConfirmPublish(false)}>
         <form onSubmit={confirmSave}>
