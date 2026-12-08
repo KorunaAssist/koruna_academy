@@ -1073,7 +1073,7 @@ export const dbService = {
       return Promise.all(loadedCourses.map(async course => ({
         ...course,
         imageUrl: await resolvePrivateStorageUrl(course.imageUrl),
-        attachments: await Promise.all((course.attachments || []).map(async file => ({ ...file,url: await resolvePrivateStorageUrl(file.url) || '' })))
+        attachments: await Promise.all((course.attachments || []).map(async file => ({ ...file,url: await resolvePrivateStorageUrl(file.url) || file.url })))
       })));
     }
 
@@ -1106,7 +1106,7 @@ export const dbService = {
       if (result.error || !result.data) throw new Error(result.error?.message || 'Course save was not confirmed.');
       this.notifyCoursesChanged();
       const saved = mapDBCourse(result.data);
-      return { ...saved,imageUrl: await resolvePrivateStorageUrl(saved.imageUrl),attachments: await Promise.all((saved.attachments || []).map(async file => ({...file,url:await resolvePrivateStorageUrl(file.url)||''}))) };
+      return { ...saved,imageUrl: await resolvePrivateStorageUrl(saved.imageUrl),attachments: await Promise.all((saved.attachments || []).map(async file => ({...file,url:await resolvePrivateStorageUrl(file.url)||file.url}))) };
     }
     const key = course.contentType === 'document' ? 'koruna_documents' : 'koruna_courses';
     const items = getStorageItem<Course[]>(key, []);

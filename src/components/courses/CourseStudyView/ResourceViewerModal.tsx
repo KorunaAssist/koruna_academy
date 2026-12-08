@@ -4,6 +4,7 @@ import {
   File,
   ExternalLink
 } from 'lucide-react';
+import { getPrivateStoragePath, resolvePrivateStorageUrl } from '../../../services/privateStorage';
 
 export interface ResourceFile {
   name: string;
@@ -18,9 +19,22 @@ interface ResourceViewerModalProps {
 }
 
 export const ResourceViewerModal: React.FC<ResourceViewerModalProps> = ({
-  file,
+  file: originalFile,
   onClose
 }) => {
+  const [resolvedUrl,setResolvedUrl] = useState('');
+  const [loadingUrl,setLoadingUrl] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const url = originalFile?.url || '';
+    setResolvedUrl('');
+    if (!getPrivateStoragePath(url)) { setResolvedUrl(url); setLoadingUrl(false); return () => { active = false; }; }
+    setLoadingUrl(true);
+    resolvePrivateStorageUrl(url).then(result => { if (active) setResolvedUrl(result || ''); })
+      .catch(() => { if (active) setResolvedUrl(''); })
+      .finally(() => { if (active) setLoadingUrl(false); });
+    return () => { active = false; };
+  }, [originalFile?.url]);
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -30,7 +44,8 @@ export const ResourceViewerModal: React.FC<ResourceViewerModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
-  if (!file) return null;
+  if (!originalFile) return null;
+  const file = { ...originalFile, url: resolvedUrl };
 
   const ext = file.name.split('.').pop()?.toLowerCase() || 'file';
   const hasPreviewUrl = Boolean(file.url && file.url !== '#' && file.url.length > 5);
@@ -42,6 +57,12 @@ export const ResourceViewerModal: React.FC<ResourceViewerModalProps> = ({
 
   const fileTypeLabel = ext.toUpperCase();
   const pdfPreviewUrl = getPdfPreviewUrl(file.url);
+  const isOfficeFile = ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext);
+  const downloadUrl = (() => {
+    if (!getPrivateStoragePath(file.url)) return file.url;
+    try { const url = new URL(file.url); url.searchParams.set('download', file.name); return url.toString(); }
+    catch { return file.url; }
+  })();
 
   return (
     <div
@@ -92,7 +113,7 @@ export const ResourceViewerModal: React.FC<ResourceViewerModalProps> = ({
           <X size={18} />
         </button>
 
-        {hasPreviewUrl && isImage ? (
+        {loadingUrl ? <div role="status" style={{ padding:'2rem',textAlign:'center' }}>Loading course material…</div> : hasPreviewUrl && isImage ? (
           <div style={{ height: '100%', minHeight: '520px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <img
               src={file.url}
@@ -108,12 +129,18 @@ export const ResourceViewerModal: React.FC<ResourceViewerModalProps> = ({
           />
         ) : hasPreviewUrl && isText ? (
           <TextContentPreview url={file.url} />
-        ) : hasPreviewUrl && file.url.startsWith('http') && ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(ext) ? (
-          <iframe
-            src={`https://docs.google.com/gview?url=${encodeURIComponent(file.url)}&embedded=true`}
-            title={file.name}
-            style={{ width: '100%', height: '82vh', minHeight: '520px', border: 'none', display: 'block', background: '#ffffff' }}
-          />
+        ) : hasPreviewUrl && file.url.startsWith('http') && isOfficeFile ? (
+          <div style={{ height:'100%', display:'flex', flexDirection:'column', background:'#fff', borderRadius:10, overflow:'hidden' }}>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, padding:'12px 18px', borderBottom:'1px solid #e2e8f0', flexWrap:'wrap' }}>
+              <span style={{ fontSize:'.82rem', color:'#475569' }}>If the preview does not load, download the file to open it.</span>
+              <a href={downloadUrl} download={file.name} target="_blank" rel="noopener noreferrer" style={{ color:'var(--koruna-primary, #a82c5d)',fontSize:'.85rem',fontWeight:700 }}>Download file</a>
+            </div>
+            <iframe
+              src={`https://docs.google.com/gview?url=${encodeURIComponent(file.url)}&embedded=true`}
+              title={file.name}
+              style={{ width:'100%', flex:1, minHeight:0, border:'none', display:'block', background:'#ffffff' }}
+            />
+          </div>
         ) : (
           <SimpleFilePreview
             fileName={file.name}
@@ -171,7 +198,7 @@ const SimpleFilePreview: React.FC<{
     <div>
       <h3 style={{ margin: 0, fontSize: '1rem', color: '#0f172a', fontWeight: 800 }}>{fileName}</h3>
       <p style={{ margin: '0.35rem 0 0', fontSize: '0.86rem', fontWeight: 600 }}>
-        {hasPreviewUrl ? `${fileTypeLabel} preview is not available here.` : 'No online preview is available for this file.'}
+        {hasPreviewUrl ? `${fileTypeLabel} preview is not available here.` : 'This file could not be opened. Please ask your trainer to check the upload and your access.'}
       </p>
     </div>
     {hasPreviewUrl && (

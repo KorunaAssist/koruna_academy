@@ -13,6 +13,7 @@ export interface LearningPathEditor {
   prerequisites: Record<string, string[]>;
   allDepartments: boolean;
   departmentIds: string[];
+  organizationAudience: 'KA' | 'KC' | 'shared';
 }
 
 interface LearningPathEditorModalProps {
@@ -72,6 +73,7 @@ export function LearningPathEditorModal({ editor, courses, userSession, busy, ac
         <div className="lpe-details-fields">
         <label className="lp-field">Learning path name<input autoFocus required value={editor.name} placeholder="e.g. Mortgage Processing Essentials" onChange={e => setEditor({ ...editor,name: e.target.value })}/></label>
         <label className="lp-field">Description <span className="lpe-optional">Optional</span><textarea rows={3} placeholder="What will learners achieve by completing this path?" value={editor.description} onChange={e => setEditor({ ...editor,description: e.target.value })}/></label>
+        <label className="lp-field">Organisation access<select value={editor.organizationAudience} onChange={e => setEditor({ ...editor,organizationAudience:e.target.value as LearningPathEditor['organizationAudience'] })}>{userSession.role==='super_admin' ? <><option value="KA">Koruna Academy only</option><option value="KC">KC Training only</option></> : <option value={userSession.organizationCode}>{userSession.organizationCode==='KC' ? 'KC Training' : 'Koruna Academy'} only</option>}<option value="shared">Shared with KA and KC</option></select><small className="lp-muted">Shared learning paths are visible in both organisations when their courses are also available there.</small></label>
         <div className="lp-field">Department visibility <button type="button" className="lp-button" onClick={() => { setSelectionAll(editor.allDepartments); setSelectionIds(editor.departmentIds); visibilityDialogRef.current?.showModal(); }}>{editor.allDepartments ? 'All departments' : `${editor.departmentIds.length} departments selected`}</button><small className="lp-muted">Courses must be shared with every department selected for the learning path.</small></div>
         </div></section>
         <div className="lpe-section-heading lpe-curriculum-heading"><span className="lpe-section-number">02</span><div><h3>Build the curriculum</h3><p>Add courses from the library and arrange the learning sequence.</p></div><span className="lpe-required-count">{requiredCount} required · {editor.courses.length - requiredCount} optional</span></div>

@@ -4,7 +4,8 @@ import { GitBranch, Plus, Search, ShieldCheck, FileEdit, Layers, Users, ChevronD
 import './careerPathsManager.css';
 import type { UserSessionData } from '../../services/auth';
 import type { Course } from '../../services/db';
-import { careerPathService,loadCareerWorkspace,loadCareerSupportingData,type CareerPath,type CareerStage,type CareerWorkspace } from '../../services/careerPaths';
+import { careerPathService,loadCareerManagerSupportingData,type CareerPath,type CareerStage,type CareerWorkspace } from '../../services/careerPaths';
+import { emptyPathData } from '../../services/learningPaths';
 import '../courses/learningPaths.css';
 import '../career/careerPaths.css';
 
@@ -14,6 +15,8 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
   const [data,setData] = useState<CareerWorkspace | null>(null);
   const [refresh,setRefresh] = useState(0);
   const [loading,setLoading] = useState(true);
+  const [supportLoading,setSupportLoading] = useState(false);
+  const supportLoaded = useRef(false);
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
   const [notice,setNotice] = useState('');
@@ -35,17 +38,39 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
     if (!canManage) return;
     let active=true;
     setLoading(true);
-    Promise.all([loadCareerWorkspace(),loadCareerSupportingData()]).then(([value,support]) => {if (active) {setData({...value,...support});setError('');}})
+    supportLoaded.current=false;
+    careerPathService.loadForManager({id:userSession.id,role:userSession.role,organizationCode:userSession.organizationCode})
+      .then(paths => {if (active) {setData({paths,goals:[],roadmaps:emptyPathData,skills:[],requirements:[],progress:[],departments:[],visibility:[]});setError('');}})
       .catch(reason => {if (active) setError(reason instanceof Error ? reason.message : 'Unable to load career paths.');})
       .finally(() => {if (active) setLoading(false);});
     return () => {active=false;};
-  },[userSession.id,canManage,refresh]);
+  },[userSession.id,userSession.role,userSession.organizationCode,canManage,refresh]);
   if (!canManage) return <p role="alert">Only admins and trainers can manage career paths.</p>;
   const owned = data?.paths.filter(path => userSession.role==='admin' || userSession.role==='super_admin' || path.created_by===userSession.id) || [];
-  const edit = (path?: CareerPath,copy=false) => {
+  const edit = async (path?: CareerPath,copy=false): Promise<boolean> => {
+    if (!data || supportLoading) return false;
+    let source = data;
+    if (!supportLoaded.current) {
+      setSupportLoading(true);
+      try {
+        const support = await loadCareerManagerSupportingData({id:userSession.id,role:userSession.role,organizationCode:userSession.organizationCode},data.paths);
+        source = {...data,...support};
+        setData(source);
+        supportLoaded.current=true;
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : 'Unable to load career path editor data.');
+        setSupportLoading(false);
+        return false;
+      }
+      setSupportLoading(false);
+    }
     setId(copy ? undefined : path?.id);setName(path?.name || '');setDescription(path?.description || '');
-    setAllDepartments(path?.all_departments !== false);setDepartmentIds(path ? data?.visibility.filter(link => link.career_path_id===path.id).map(link => link.department_id) || [] : []);
+    setAllDepartments(path?.all_departments !== false);setDepartmentIds(path ? source.visibility.filter(link => link.career_path_id===path.id).map(link => link.department_id) : []);
     setStages(path ? structuredClone(path.stages) : [newStage()]);setCourseSearch({});setEditing(true);setError('');setNotice('');
+    return true;
+  };
+  const addRoleToPath = async (path: CareerPath) => {
+    if (await edit(path,path.status!=='draft')) setStages(rows => [...rows,newStage()]);
   };
   const updateStage = (index: number,changes: Partial<CareerStage>) => setStages(rows => rows.map((row,i) => i===index ? {...row,...changes} : row));
   const toggle = (values: string[],value: string) => values.includes(value) ? values.filter(id => id!==value) : [...values,value];
@@ -85,7 +110,7 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
   const visible = owned.filter(path => (status==='all' || path.status===status) && `${path.name} ${path.description} ${path.stages.map(stage => stage.title).join(' ')}`.toLowerCase().includes(search.trim().toLowerCase()));
   return <section className="lp-workspace cpa" aria-labelledby="career-manager-title">
     <header className="lp-toolbar cpa-heading"><div><span className="cpa-eyebrow">PEOPLE DEVELOPMENT</span><h1 id="career-manager-title">Career Paths</h1><p className="lp-muted">Build clear progressions. Give every employee a path to their next role.</p></div>
-      {!editing && <button className="lp-button primary" disabled={loading || busy || !data} onClick={() => edit()}><Plus size={16}/> Create career path</button>}
+      {!editing && <button className="lp-button primary" disabled={loading || busy || supportLoading || !data} onClick={() => {void edit();}}><Plus size={16}/> Create career path</button>}
     </header>
     {error && <div className="lp-alert" role="alert">{error}</div>}
     {notice && <p className="lp-notice" role="status">{notice}</p>}
@@ -98,6 +123,7 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
     <div className="lp-toolbar cpa-guidance"><ShieldCheck size={18}/><p className="lp-muted">Published paths preserve employee requirements. Copy a path to a new draft to introduce changes.</p>
       <button className="lp-button" disabled={loading || busy} onClick={() => setRefresh(n => n+1)}>{loading ? 'Refreshing...' : 'Refresh'}</button></div>
     {loading && !data && <p role="status">Loading career paths...</p>}
+    {supportLoading && <p role="status">Loading career path editor data...</p>}
     {data && (editing ? <form className="lp-panel lp-stack cp-editor" onSubmit={save}>
       <h2>{id ? 'Edit Career Path Draft' : 'New Career Path'}</h2>
       <label className="lp-field">Career path name<input required maxLength={160} value={name} disabled={busy} placeholder="Loan Processor" onChange={e => setName(e.target.value)}/></label>
@@ -158,14 +184,14 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
         <div className="cpa-card-meta"><Layers size={14}/>{path.stages.length} roles <span>{path.stages.reduce((sum,stage) => sum+stage.course_ids.length+stage.roadmap_version_ids.length+stage.skills.length,0)} requirements</span></div>
         <ol className="cpa-role-list">{path.stages.map((stage,index) => <li key={stage.id}><span className="cpa-role-number">{String(index+1).padStart(2,'0')}</span><div><strong>{stage.title}</strong><small>{stage.course_ids.length} courses · {stage.roadmap_version_ids.length} roadmaps · {stage.skills.length} skills</small></div></li>)}</ol>
         <div className="lp-actions">
-          {path.status==='draft' && <button className="lp-button primary" disabled={busy} onClick={() => edit(path)}>Edit Draft</button>}
-          <button className="lp-button" disabled={busy || path.stages.length>=20} onClick={() => {edit(path,path.status!=='draft');setStages([...structuredClone(path.stages),newStage()]);}}>Add Role{path.status!=='draft' ? ' in New Draft' : ''}</button>
-          <button className="lp-button" disabled={busy} onClick={() => edit(path,true)}>Copy to New Draft</button>
+          {path.status==='draft' && <button className="lp-button primary" disabled={busy || supportLoading} onClick={() => {void edit(path);}}>Edit Draft</button>}
+          <button className="lp-button" disabled={busy || supportLoading || path.stages.length>=20} onClick={() => {void addRoleToPath(path);}}>Add Role{path.status!=='draft' ? ' in New Draft' : ''}</button>
+          <button className="lp-button" disabled={busy || supportLoading} onClick={() => {void edit(path,true);}}>Copy to New Draft</button>
           {path.status!=='archived' && <button className="lp-button" disabled={busy} onClick={() => archive(path.id)}>Archive</button>}
           {path.status==='archived' && <button className="lp-button" disabled={busy} onClick={() => {setError('');setDeleteCandidate(path);}}>Permanently delete</button>}
         </div>
       </article>)}</div>
-      {!owned.length && <div className="lp-empty cpa-empty"><GitBranch size={34}/><h3>Build the next step in their career</h3><p>Create your first career path with roles, courses, and skill targets.</p><button className="lp-button primary" disabled={busy || loading} onClick={() => edit()}><Plus size={16}/> Create career path</button></div>}
+      {!owned.length && <div className="lp-empty cpa-empty"><GitBranch size={34}/><h3>Build the next step in their career</h3><p>Create your first career path with roles, courses, and skill targets.</p><button className="lp-button primary" disabled={busy || loading || supportLoading} onClick={() => {void edit();}}><Plus size={16}/> Create career path</button></div>}
       {!!owned.length && !visible.length && <div className="lp-empty cpa-empty"><Search size={26}/><h3>No matching career paths</h3><p>Try a different search or status filter.</p><button className="lp-button" onClick={() => {setSearch('');setStatus('all');}}>Clear filters</button></div>}
     </>)}
     {deleteCandidate && <div className="lp-overlay"><section className="lp-dialog lp-stack" role="dialog" aria-modal="true" aria-labelledby="career-delete-title"><h2 id="career-delete-title">Delete {deleteCandidate.name}?</h2><p>This permanently deletes the archived career path. It cannot be deleted while employees have it selected as a goal. Completed course progress is preserved.</p><div className="lp-actions"><button type="button" className="lp-button" disabled={busy} onClick={() => setDeleteCandidate(null)}>Cancel</button><button type="button" className="lp-button primary" disabled={busy} onClick={() => { void (async () => { setBusy(true);setError(''); try { await careerPathService.deleteArchived(deleteCandidate.id);setDeleteCandidate(null);setNotice('Archived career path deleted.');setRefresh(n => n+1); } catch (reason) { setError(reason instanceof Error ? reason.message : 'Unable to delete career path.'); } finally {setBusy(false);} })(); }}>Permanently delete</button></div>{error && <p className="lp-alert" role="alert">{error}</p>}</section></div>}
