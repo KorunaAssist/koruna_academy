@@ -230,7 +230,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onClick={() => handleItemClick(item.id)}
                   >
                     <IconComponent size={18} className="koruna-sidebar-item-icon" />
-                    <span>{item.label}</span>
+                    <span>{item.id === 'catalog' && userSession.organizationCode === 'KC' ? 'KC Training' : item.label}</span>
                   </button>
                 );
               })}
