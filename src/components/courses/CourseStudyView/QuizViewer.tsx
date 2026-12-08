@@ -8,6 +8,7 @@ import { CompletionCelebration } from '../CompletionCelebration';
 import { countAnsweredQuizQuestions, getQuizQuestionType } from '../../../services/quizAnswers';
 
 interface QuizViewerProps {
+  previewMode?: boolean;
   studyingCourse: Course;
   userProgress: UserProgress[];
   quizAnswers: Record<number, number>;
@@ -62,6 +63,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
   onDone,
   userSession,
   showToast,
+  previewMode = false,
 }) => {
   const quiz = studyingCourse.quiz;
   const passingThreshold = settings.quizPassingThreshold;
@@ -146,6 +148,7 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
       })}
       <div><button type="button" className="btn-koruna-solid" onClick={() => setShowAnswers(false)}>Back to results</button></div>
     </section>;
+    if (quizPassed && previewMode) return <section style={{background:'#fff',border:'1px solid #e2e8f0',borderRadius:16,padding:'1.5rem',display:'grid',gap:'1rem'}}><h2>Quiz passed · {quizScore}%</h2><p>This is a preview. No progress or certificate was saved.</p><div className="lp-actions"><button type="button" className="btn-koruna-outline" onClick={() => setShowAnswers(true)}>Show answers</button><button type="button" className="btn-koruna-solid" onClick={onDone}>Return to editor</button></div></section>;
     if (quizPassed && studyingCourse.requiresCertification !== false && !celebrationDismissed) {
       return (
         <div className="koruna-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="quiz-celebration-title">

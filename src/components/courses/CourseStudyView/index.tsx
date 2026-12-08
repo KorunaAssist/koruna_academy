@@ -38,6 +38,7 @@ interface CourseStudyViewProps {
   userSession: UserSessionData;
   loadPlatformData: () => Promise<void>;
   showToast: (msg: string) => void;
+  previewMode?: boolean;
 }
 
 export const CourseStudyView: React.FC<CourseStudyViewProps> = ({
@@ -69,7 +70,8 @@ export const CourseStudyView: React.FC<CourseStudyViewProps> = ({
   teamProgress,
   userSession,
   loadPlatformData,
-  showToast
+  showToast,
+  previewMode = false
 }) => {
   const canAssignCourses = React.useMemo(() => {
     return userSession.role === 'admin' || userSession.role === 'super_admin' || userSession.role === 'team_leader' || userSession.role === 'trainer';
@@ -88,6 +90,7 @@ export const CourseStudyView: React.FC<CourseStudyViewProps> = ({
         handleMarkCourseComplete={handleMarkCourseComplete}
         userSession={userSession}
         showToast={showToast}
+        previewMode={previewMode}
       />
     );
   }
@@ -118,10 +121,11 @@ export const CourseStudyView: React.FC<CourseStudyViewProps> = ({
           onDone={onReturnToCatalogue}
           userSession={userSession}
           showToast={showToast}
+          previewMode={previewMode}
         />
 
         {/* Renders practical tasks underneath the quiz for courses requiring practical assessments */}
-        {(studyingCourse.contentType !== 'document' && (studyingCourse.requirements?.some(r => r.toLowerCase().includes('practical') || r.toLowerCase().includes('assessment')) || userProgress.some(p => p.courseId === studyingCourse.id && p.practicalStatus !== 'none'))) && (
+        {!previewMode && (studyingCourse.contentType !== 'document' && (studyingCourse.requirements?.some(r => r.toLowerCase().includes('practical') || r.toLowerCase().includes('assessment')) || userProgress.some(p => p.courseId === studyingCourse.id && p.practicalStatus !== 'none'))) && (
           <div style={{ marginTop: '1.5rem' }}>
             <PracticalTask
               studyingCourse={studyingCourse}
@@ -168,7 +172,7 @@ export const CourseStudyView: React.FC<CourseStudyViewProps> = ({
             userProgress={userProgress}
           />
 
-          {canAssignCourses && (
+          {canAssignCourses && !previewMode && (
             <div style={{
               background: '#ffffff',
               border: '1px solid var(--udemy-border)',

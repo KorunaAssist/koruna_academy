@@ -8,6 +8,7 @@ import { CertificateView } from '../CertificateView';
 import { parseVideoUrl } from '../../../lib/videoUtils';
 
 interface CourseDetailViewProps {
+  previewMode?: boolean;
   studyingCourse: Course;
   userProgress: UserProgress[];
   setActiveLessonIdx: (idx: number) => void;
@@ -35,7 +36,8 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
   returnLabel = 'Course Catalogue',
   handleMarkCourseComplete,
   userSession,
-  showToast
+  showToast,
+  previewMode = false
 }) => {
   const [selectedResource, setSelectedResource] = useState<ResourceFile | null>(null);
   const [showCertModal, setShowCertModal] = useState<boolean>(false);
@@ -284,7 +286,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                   </div>
                 </div>
 
-                {studyingCourse.requiresCertification !== false && (
+                {!previewMode && studyingCourse.requiresCertification !== false && (
                   <button
                     onClick={() => setShowCertModal(true)}
                     style={{
@@ -471,7 +473,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                     }}>
                       <CheckCircle2 size={15} /> Completed
                     </span>
-                    {studyingCourse.requiresCertification !== false && (
+                    {!previewMode && studyingCourse.requiresCertification !== false && (
                       <button
                         onClick={() => setShowCertModal(true)}
                         style={{
