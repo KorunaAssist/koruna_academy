@@ -44,6 +44,25 @@ export const careerPathService = {
     });
     return { paths: data[0] as CareerPath[],goals: data[1] as CareerGoal[],departments: data[2] as CareerWorkspace['departments'],visibility: data[3] as CareerWorkspace['visibility'] };
   },
+  async loadForManager(user: { id?: string; role: string; organizationCode: 'KA' | 'KC' }): Promise<CareerPath[]> {
+    configured();
+    let query = supabase.from('career_paths').select('*').order('created_at',{ascending:false});
+    if (user.role !== 'super_admin') query = query.eq('organization_code',user.organizationCode);
+    if (user.role === 'trainer') {
+      if (!user.id) return [];
+      query = query.eq('created_by',user.id);
+    }
+    const { data,error } = await query;
+    check(error);
+    return (data || []) as CareerPath[];
+  },
+  async loadManagerDepartments(user: { role: string; organizationCode: 'KA' | 'KC' }) {
+    let query = supabase.from('departments').select('id,name').order('name');
+    if (user.role !== 'super_admin') query = query.eq('organization_code',user.organizationCode);
+    const { data,error } = await query;
+    check(error);
+    return (data || []) as CareerWorkspace['departments'];
+  },
   async setVisibility(id: string, all: boolean, departmentIds: string[]) {
     configured();
     const {error} = await supabase.rpc('set_department_visibility',{p_kind:'career_path',p_id:id,p_all:all,p_department_ids:all ? [] : departmentIds});
@@ -65,6 +84,35 @@ export const careerPathService = {
     configured(); const {error} = await supabase.rpc('set_career_goal',{p_path_id:id}); check(error);
   },
 };
+
+export async function loadCareerManagerSupportingData(
+  user: { id?: string; role: string; organizationCode: 'KA' | 'KC' },
+  paths: CareerPath[],
+): Promise<Pick<CareerWorkspace,'roadmaps'|'skills'|'requirements'|'progress'|'departments'|'visibility'>> {
+  configured();
+  const pathIds = paths.map(path => path.id);
+  const results = await Promise.all([
+    learningPathService.loadForManager(user),
+    skillsService.catalogue(),
+    supabase.from('skill_lesson_requirements').select('*'),
+    careerPathService.loadManagerDepartments(user),
+    pathIds.length
+      ? supabase.from('career_path_departments').select('career_path_id,department_id').in('career_path_id',pathIds)
+      : Promise.resolve({ data: [],error: null }),
+  ]);
+  const requirements = results[2];
+  const visibility = results[4];
+  check(requirements.error);
+  check(visibility.error);
+  return {
+    roadmaps: results[0],
+    skills: results[1],
+    requirements: (requirements.data || []) as SkillRequirement[],
+    progress: [],
+    departments: results[3],
+    visibility: (visibility.data || []) as CareerWorkspace['visibility'],
+  };
+}
 
 export async function loadCareerWorkspace(): Promise<CareerWorkspace> {
   const career = await careerPathService.load();
