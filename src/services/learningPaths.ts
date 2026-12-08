@@ -31,6 +31,21 @@ function check(error: { message: string } | null) {
   if (error) throw new Error(error.message);
 }
 export const learningPathService = {
+  async loadAssignedForUser(userId: string): Promise<{enrolments: PathEnrolment[]; versions: PathVersion[]; courses: PathCourse[]}> {
+    configured();
+    const enrolmentsResult = await supabase.from('learning_path_enrolments')
+      .select('id,path_id,version_id,user_id,source,due_at').eq('user_id',userId).eq('source','assigned');
+    check(enrolmentsResult.error);
+    const enrolments = (enrolmentsResult.data || []) as PathEnrolment[];
+    const versionIds = Array.from(new Set(enrolments.map(item => item.version_id)));
+    if (!versionIds.length) return {enrolments,versions:[],courses:[]};
+    const [versionsResult,coursesResult] = await Promise.all([
+      supabase.from('learning_path_versions').select('id,path_id,version_number,name,description,status,all_departments,organization_code,organization_audience').in('id',versionIds),
+      supabase.from('learning_path_courses').select('version_id,course_id,position,required').in('version_id',versionIds),
+    ]);
+    check(versionsResult.error);check(coursesResult.error);
+    return {enrolments,versions:(versionsResult.data || []) as PathVersion[],courses:(coursesResult.data || []) as PathCourse[]};
+  },
   async enrolledCourseIds(userId: string): Promise<string[]> {
     configured();
     const { data: enrolments, error } = await supabase.from('learning_path_enrolments').select('version_id').eq('user_id', userId);
