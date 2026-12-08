@@ -581,7 +581,7 @@ export const KorunaAcademyDashboard: React.FC<KorunaAcademyDashboardProps> = ({
         {renderAssignedCourses('incomplete')}
       </div>
 
-      <AssignedLearningPaths userSession={userSession} onOpen={() => onTabChange('learning_path')}/>
+      <AssignedLearningPaths userSession={userSession} userProgress={userProgs} onOpen={() => onTabChange('learning_path')}/>
 
       {/* BOTTOM TWO-COLUMN LAYOUT */}
       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1.5rem' }}>
