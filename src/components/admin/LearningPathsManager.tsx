@@ -3,12 +3,14 @@ import { Plus, Route, X, Search, BookOpen, Users, CheckCircle2, Pencil } from 'l
 import type { UserSessionData } from '../../services/auth';
 import type { Course, DatabaseUser } from '../../services/db';
 import { canManageCourse } from '../../services/authorization';
+import { courseCoversPathAudience } from '../../services/learningPathRules';
 import { learningPathService, type PathVersion, type PathData } from '../../services/learningPaths';
 import { useLearningPaths } from '../courses/useLearningPaths';
 import '../courses/learningPaths.css';
 import './learningPathsManager.css';
 
 import { LearningPathEditorModal, type LearningPathEditor } from './LearningPathEditorModal';
+import { SharedLearningPathsForManagers } from './SharedLearningPathsForManagers';
 export function LearningPathsManager({ userSession,courses,users }: { userSession: UserSessionData; courses: Course[]; users: DatabaseUser[] }) {
   const { data,loading,error,reload } = useLearningPaths(userSession.id, { role: userSession.role, organizationCode: userSession.organizationCode });
   const [editor,setEditor] = useState<LearningPathEditor | null>(null);
@@ -27,11 +29,12 @@ export function LearningPathsManager({ userSession,courses,users }: { userSessio
   const [deadline,setDeadline] = useState('');
   const [learnerSearch,setLearnerSearch] = useState('');
   const [pathSearch,setPathSearch] = useState('');
-  const [statusFilter,setStatusFilter] = useState<'all' | PathVersion['status']>('all');
+  const [statusFilter,setStatusFilter] = useState<'all' | 'shared' | PathVersion['status']>('all');
+  const [externalSharedCount,setExternalSharedCount] = useState<number|null>(null);
   const owned = data.paths.filter(p => userSession.role === 'admin' || userSession.role === 'super_admin' || p.created_by === userSession.id);
   const versions = data.versions.filter(v => owned.some(p => p.id === v.path_id))
     .sort((a,b) => a.name.localeCompare(b.name) || b.version_number-a.version_number);
-  const visibleVersions = versions.filter(v => (statusFilter === 'all' || v.status === statusFilter) && `${v.name} ${v.description}`.toLowerCase().includes(pathSearch.toLowerCase()));
+  const visibleVersions = versions.filter(v => (statusFilter === 'all' || (statusFilter === 'shared' ? v.organization_audience === 'shared' : v.status === statusFilter)) && `${v.name} ${v.description}`.toLowerCase().includes(pathSearch.toLowerCase()));
   const learnersCount = new Set(Object.values(enrolmentsByPath).flat().map(enrolment => enrolment.user_id)).size;
   const allEnrolmentsLoaded = owned.every(path => Object.prototype.hasOwnProperty.call(enrolmentsByPath,path.id));
   const managedAssignments = assignment ? (enrolmentsByPath[assignment.path_id] || []).filter(enrolment => enrolment.source === 'assigned') : [];
@@ -113,6 +116,7 @@ export function LearningPathsManager({ userSession,courses,users }: { userSessio
     if (!editor.name.trim()) throw new Error('Enter a roadmap name.');
     if (!editor.allDepartments && !editor.departmentIds.length) throw new Error('Select at least one department.');
     if (publish && !editor.courses.some(c => c.required)) throw new Error('Add at least one required course before publishing.');
+    if (publish && editor.courses.some(row => {const course=courses.find(c => c.id===row.course_id);return !course || !courseCoversPathAudience(course.organizationAudience || course.organizationCode || 'KA',editor.organizationAudience);})) throw new Error('Every course must be available to the selected organisations. For a shared learning path, set each course to Shared with KA and KC.');
     if (publish && editor.courses.some(row => { const course = courses.find(c => c.id === row.course_id); return !course || (course.allDepartments === false && (editor.allDepartments || editor.departmentIds.some(id => !course.departmentIds?.includes(id)))); })) throw new Error('Every course must be shared with all departments selected for this learning path.');
     const versionId = await learningPathService.saveDraft({ name: editor.name,description: editor.description,
       versionId: editor.versionId,courses: editor.courses,
@@ -149,10 +153,11 @@ export function LearningPathsManager({ userSession,courses,users }: { userSessio
     />}
     <>
       <div className="lpa-library-heading"><div><h2>Your learning paths</h2><p className="lp-muted">Manage drafts, published versions, and learner progress.</p></div><label className="lpa-search"><Search size={17}/><input type="search" aria-label="Search learning paths" placeholder="Search learning paths..." value={pathSearch} onChange={e => setPathSearch(e.target.value)}/></label></div>
-      <div className="lpa-tabs" aria-label="Filter learning paths by status">{(['all','published','draft','archived'] as const).map(status => <button key={status} className={statusFilter === status ? 'active' : ''} aria-pressed={statusFilter === status} onClick={() => setStatusFilter(status)}>{status === 'all' ? 'All versions' : status === 'draft' ? 'Drafts' : status[0].toUpperCase()+status.slice(1)}<span>{status === 'all' ? versions.length : versions.filter(v => v.status === status).length}</span></button>)}</div>
+      <div className="lpa-tabs" aria-label="Filter learning paths by status">{(['all','published','draft','archived','shared'] as const).map(status => <button key={status} className={statusFilter === status ? 'active' : ''} aria-pressed={statusFilter === status} onClick={() => setStatusFilter(status)}>{status === 'all' ? 'All versions' : status === 'draft' ? 'Drafts' : status[0].toUpperCase()+status.slice(1)}<span>{status === 'all' ? versions.length : status === 'shared' ? (userSession.role !== 'super_admin' && externalSharedCount === null ? '—' : versions.filter(v => v.organization_audience === 'shared').length + (externalSharedCount || 0)) : versions.filter(v => v.status === status).length}</span></button>)}</div>
+      {userSession.role !== 'super_admin' && <SharedLearningPathsForManagers organizationCode={userSession.organizationCode} active={statusFilter === 'shared'} query={pathSearch} onCount={setExternalSharedCount}/>}
       <div className="lp-card-grid">
-      {!loading && !error && versions.length===0 && <div className="lp-empty"><Route size={30}/><h3>No roadmaps yet</h3><p>Create your first roadmap using existing courses.</p></div>}
-      {!loading && !error && versions.length > 0 && !visibleVersions.length && <div className="lp-empty"><Search size={28}/><h3>No matching learning paths</h3><p>Try a different name or status.</p><button className="lp-button" onClick={() => { setPathSearch(''); setStatusFilter('all'); }}>Reset filters</button></div>}
+      {statusFilter !== 'shared' && !loading && !error && versions.length===0 && <div className="lp-empty"><Route size={30}/><h3>No roadmaps yet</h3><p>Create your first roadmap using existing courses.</p></div>}
+      {statusFilter !== 'shared' && !loading && !error && versions.length > 0 && !visibleVersions.length && <div className="lp-empty"><Search size={28}/><h3>No matching learning paths</h3><p>Try a different name or status.</p><button className="lp-button" onClick={() => { setPathSearch(''); setStatusFilter('all'); }}>Reset filters</button></div>}
       {visibleVersions.map(version => {
         const learnersLoaded = Object.prototype.hasOwnProperty.call(enrolmentsByVersion,version.id);
         const learners = enrolmentsByVersion[version.id] || [];

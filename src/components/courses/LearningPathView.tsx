@@ -3,7 +3,7 @@ import { ArrowRight, BookOpen, Check, CircleCheck, Lock, Play, Route, Search, Ta
 import type { Course, UserProgress } from '../../services/db';
 import type { UserSessionData } from '../../services/auth';
 import { learningPathService, type PathVersion } from '../../services/learningPaths';
-import { coursePercent, missingPrerequisites } from '../../services/learningPathRules';
+import { coursePercent, learningPathPercent, missingPrerequisites } from '../../services/learningPathRules';
 import { useLearningPaths } from './useLearningPaths';
 import './learningPaths.css';
 
@@ -14,7 +14,7 @@ export interface LearningPathViewProps {
   onStartStudy?: (course: Course) => void;
 }
 export function LearningPathView({ userSession,courses = [],userProgress = [],onStartStudy }: LearningPathViewProps) {
-  const { data,loading,error,reload } = useLearningPaths(userSession.id);
+  const { data,loading,error,reload } = useLearningPaths(userSession.id,undefined,true);
   const [selectedId,setSelectedId] = useState('');
   const [busy,setBusy] = useState(false);
   const [actionError,setActionError] = useState('');
@@ -26,10 +26,15 @@ export function LearningPathView({ userSession,courses = [],userProgress = [],on
   const assignedVersions = myVersions.filter(v => myEnrolments.some(e => e.version_id === v.id && e.source === 'assigned'));
   const published = data.versions.filter(v => v.status === 'published' && !data.versions.some(other =>
     other.path_id === v.path_id && other.status === 'published' && other.version_number > v.version_number));
-  const discover = published.filter(v => (v.all_departments !== false || data.visibility.some(link => link.version_id === v.id && link.department_id === departmentId)) && !myEnrolments.some(e => e.path_id === v.path_id));
+  // For a shared path owned by the other organisation, department IDs differ
+  // and that organisation's department rows are not visible here. Supabase RLS
+  // has already checked the learner's department and each course by name.
+  const discover = published.filter(v => (v.organization_audience === 'shared' || v.organization_audience === userSession.organizationCode) && (v.all_departments !== false || (v.organization_audience === 'shared' && v.organization_code !== userSession.organizationCode && userSession.role !== 'super_admin') || data.visibility.some(link => link.version_id === v.id && link.department_id === departmentId)) && !myEnrolments.some(e => e.path_id === v.path_id));
   const selected = [...myVersions,...discover].find(v => v.id === selectedId) || myVersions[0] || discover[0];
   const enrolment = myEnrolments.find(e => e.version_id === selected?.id);
-  const pathProgress = data.progress.find(p => p.enrolment_id === enrolment?.id);
+  const learnerProgress = userProgress.filter(progress => progress.userEmail.trim().toLowerCase() === userSession.email.trim().toLowerCase());
+  const progressFor = (versionId: string) => learningPathPercent(versionId,data.courses,learnerProgress);
+  const pathProgress = enrolment ? progressFor(enrolment.version_id) : 0;
   const selectedCourses = data.courses.filter(c => c.version_id === selected?.id).sort((a,b) => a.position-b.position);
   const courseTitle = (id: string) => courses.find(c => c.id === id)?.title || 'Unavailable course';
   const nextCourse = selectedCourses.find(row => coursePercent(row.course_id,userProgress) < 100 &&
@@ -40,16 +45,16 @@ export function LearningPathView({ userSession,courses = [],userProgress = [],on
     finally { setBusy(false); }
   };
   const matches = (v: PathVersion) => `${v.name} ${v.description}`.toLowerCase().includes(query.toLowerCase());
-  const completedCount = myEnrolments.filter(e => data.progress.some(p => p.enrolment_id === e.id && p.progress_percent >= 100)).length;
+  const completedCount = myEnrolments.filter(e => progressFor(e.version_id) >= 100).length;
   const visiblePaths = (tab === 'mine' ? myVersions : tab === 'assigned' ? assignedVersions : discover).filter(matches);
   const card = (v: PathVersion) => {
     const joined = myEnrolments.find(e => e.version_id === v.id);
-    const progress = data.progress.find(p => p.enrolment_id === joined?.id);
+    const progress = joined ? progressFor(joined.version_id) : 0;
     return <button className={`lp-roadmap-card ${selected?.id === v.id ? 'selected' : ''}`} key={v.id} onClick={() => setSelectedId(v.id)} aria-pressed={selected?.id === v.id}>
-      <div className="lp-toolbar"><span className="lp-path-icon"><Route size={23}/></span><span className="lp-badge">{joined ? (progress?.progress_percent === 100 ? 'Completed' : joined.source === 'assigned' ? 'Assigned' : 'In Progress') : v.all_departments ? 'Open to everyone' : 'Your department'}</span></div>
+      <div className="lp-toolbar"><span className="lp-path-icon"><Route size={23}/></span><span className="lp-badge">{joined ? (progress === 100 ? 'Completed' : joined.source === 'assigned' ? 'Assigned' : 'In Progress') : v.all_departments ? 'Open to everyone' : 'Your department'}</span></div>
       <h3>{v.name}</h3><p>{v.description || 'Follow a guided sequence of courses.'}</p>
       <small>{data.courses.filter(c => c.version_id === v.id).length} courses · Version {v.version_number}{v.status === 'archived' ? ' · Archived' : ''}</small>
-      {joined && <><progress aria-label={`${v.name} progress`} max={100} value={progress?.progress_percent || 0}/><strong>{progress?.progress_percent || 0}% complete</strong></>}
+      {joined && <><progress aria-label={`${v.name} progress`} max={100} value={progress}/><strong>{progress}% complete</strong></>}
       <span className="lp-card-link">View learning path <ArrowRight size={16}/></span>
     </button>;
   };
@@ -70,11 +75,11 @@ export function LearningPathView({ userSession,courses = [],userProgress = [],on
       <div className="lp-card-grid">{visiblePaths.map(card)}{!visiblePaths.length && <div className="lp-empty"><BookOpen size={30}/><h3>{query ? 'No matching paths' : tab === 'mine' ? 'Your journey is ready to begin' : tab === 'assigned' ? 'No assigned learning paths' : 'All caught up'}</h3><p>{query ? 'Try a different name or keyword.' : tab === 'assigned' ? 'Learning paths assigned by your admin will appear here.' : tab === 'mine' ? 'Explore the available learning paths and find your next goal.' : published.length ? 'You have joined all available paths. Keep going with your courses below.' : 'New learning paths will appear here when they are published.'}</p>{tab === 'mine' && !query && <button className="lp-button primary" onClick={() => setTab('explore')}>Explore paths <ArrowRight size={16}/></button>}</div>}</div>
       {selected && <section className="lp-panel lp-stack" aria-label={`${selected.name} course sequence`}>
         <div className="lp-toolbar"><div><span className="lp-eyebrow">COURSE ROADMAP · VERSION {selected.version_number}</span><h2>{selected.name}</h2></div>
-          {enrolment ? <strong>{pathProgress?.progress_percent || 0}% complete</strong> : <button className="lp-button primary" disabled={busy} onClick={() => run(async () => { await learningPathService.enrol(selected.path_id); await reload(); })}>{busy ? 'Joining...' : 'Join Learning Path'}</button>}
+          {enrolment ? <strong>{pathProgress}% complete</strong> : <button className="lp-button primary" disabled={busy} onClick={() => run(async () => { await learningPathService.enrol(selected.path_id); await reload(); })}>{busy ? 'Joining...' : 'Join Learning Path'}</button>}
         </div>
         <p className="lp-muted">{selected.description}</p>
         {enrolment?.due_at && <p>Due {new Date(enrolment.due_at).toLocaleDateString()}</p>}
-        {enrolment && <progress aria-label="Selected path progress" max={100} value={pathProgress?.progress_percent || 0}/>}
+        {enrolment && <progress aria-label="Selected path progress" max={100} value={pathProgress}/>}
         {nextCourse && <div><button className="lp-button primary" disabled={busy || !onStartStudy} onClick={() => onStartStudy?.(courses.find(c => c.id === nextCourse.course_id)!)}><Play size={16}/> {enrolment ? 'Continue Learning' : 'Start First Available Course'}</button></div>}
         <ol className="lp-sequence">{selectedCourses.map(row => {
           const course = courses.find(c => c.id === row.course_id);

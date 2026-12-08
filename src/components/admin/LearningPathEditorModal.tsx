@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Plus, X, BookOpen, Layers, ArrowRight, Route, Searc
 import type { Course } from '../../services/db';
 import type { UserSessionData } from '../../services/auth';
 import { canManageCourse } from '../../services/authorization';
+import { courseCoversPathAudience } from '../../services/learningPathRules';
 import './learningPathEditorModal.css';
 
 export interface LearningPathEditor {
@@ -33,7 +34,7 @@ export function LearningPathEditorModal({ editor, courses, userSession, busy, ac
   const [selectionAll, setSelectionAll] = useState(true);
   const [selectionIds, setSelectionIds] = useState<string[]>([]);
   const visibilityDialogRef = useRef<HTMLDialogElement>(null);
-  const compatible = (course: Course) => course.allDepartments !== false || (!editor.allDepartments && editor.departmentIds.every(id => course.departmentIds?.includes(id)));
+  const compatible = (course: Course) => courseCoversPathAudience(course.organizationAudience || course.organizationCode || 'KA',editor.organizationAudience) && (course.allDepartments !== false || (!editor.allDepartments && editor.departmentIds.every(id => course.departmentIds?.includes(id))));
   const availableCourses = courses.filter(course => compatible(course) && !editor.courses.some(row => row.course_id === course.id) && course.title.toLowerCase().includes(courseSearch.toLowerCase()));
   const requiredCount = editor.courses.filter(course => course.required).length;
   const title = (id: string) => courses.find(course => course.id === id)?.title || id;
@@ -96,7 +97,7 @@ export function LearningPathEditorModal({ editor, courses, userSession, busy, ac
                   <button type="button" className="lp-icon" aria-label={`Remove ${title(row.course_id)}`} onClick={() => setEditor({ ...editor,courses: editor.courses.filter(c => c.course_id !== row.course_id) })}><X size={16}/></button>
                 </div></div>
                 <label className="lp-check"><input type="checkbox" checked={row.required} onChange={e => setEditor({ ...editor,courses: editor.courses.map(c => c.course_id === row.course_id ? { ...c,required: e.target.checked } : c) })}/> Required for roadmap completion</label>
-                {course && !compatible(course) && <p className="lp-alert">This course is not shared with all selected departments. Update its visibility or remove it before publishing.</p>}
+                {course && !compatible(course) && <p className="lp-alert">This course is not available to every selected organisation and department. Update the course visibility or remove it before publishing.</p>}
                 <details><summary><LockKeyhole size={13}/> Prerequisites <span>{(editor.prerequisites[row.course_id] || []).length}</span></summary>
                   <p className="lp-muted">These requirements apply to this course everywhere it appears. {editable ? 'Choose the courses that must be completed first.' : 'Only the course owner or an admin can edit them.'}</p>
                   <div className="lp-picker">{courses.filter(c => c.id !== row.course_id).map(c => <label className="lp-check" key={c.id}><input type="checkbox" disabled={!editable}

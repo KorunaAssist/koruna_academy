@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { emptyPathData, learningPathService } from '../../services/learningPaths';
 
-export function useLearningPaths(userId?: string, managerScope?: { role: string; organizationCode: 'KA' | 'KC' }) {
+export function useLearningPaths(userId?: string, managerScope?: { role: string; organizationCode: 'KA' | 'KC' }, learnerScope = false) {
   const [data,setData] = useState(emptyPathData);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState('');
   const reload = useCallback(async () => {
     const next = managerScope
       ? await learningPathService.loadForManager({ id: userId, ...managerScope })
-      : await learningPathService.load();
+      : learnerScope ? await learningPathService.loadForLearner(userId) : await learningPathService.load();
     setData(next);
     setError('');
     return next;
-  },[userId,managerScope?.role,managerScope?.organizationCode]);
+  },[userId,managerScope?.role,managerScope?.organizationCode,learnerScope]);
   useEffect(() => {
     let active = true;
     let refreshing = false;
@@ -22,7 +22,7 @@ export function useLearningPaths(userId?: string, managerScope?: { role: string;
       try {
         const next = managerScope
           ? await learningPathService.loadForManager({ id: userId, ...managerScope })
-          : await learningPathService.load();
+          : learnerScope ? await learningPathService.loadForLearner(userId) : await learningPathService.load();
         if (active) { setData(next); setError(''); }
       } catch (reason) {
         if (active) setError(reason instanceof Error ? reason.message : 'Unable to refresh learning paths.');
@@ -32,13 +32,13 @@ export function useLearningPaths(userId?: string, managerScope?: { role: string;
     setData(emptyPathData);
     (managerScope
       ? learningPathService.loadForManager({ id: userId, ...managerScope })
-      : learningPathService.load()).then(next => { if (active) { setData(next); setError(''); } })
+      : learnerScope ? learningPathService.loadForLearner(userId) : learningPathService.load()).then(next => { if (active) { setData(next); setError(''); } })
       .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'Unable to load roadmaps.'); })
       .finally(() => { if (active) setLoading(false); });
     // Manager data is explicitly reloaded after edits and on returning to the
     // tab; polling the large progress view every 30 seconds causes avoidable
     // concurrent database work.
-    const interval = managerScope ? undefined : window.setInterval(() => { void refresh(); }, 30000);
+    const interval = managerScope || learnerScope ? undefined : window.setInterval(() => { void refresh(); }, 30000);
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
     return () => {
@@ -47,6 +47,6 @@ export function useLearningPaths(userId?: string, managerScope?: { role: string;
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refresh);
     };
-  },[userId,managerScope?.role,managerScope?.organizationCode]);
+  },[userId,managerScope?.role,managerScope?.organizationCode,learnerScope]);
   return { data,loading,error,reload };
 }
