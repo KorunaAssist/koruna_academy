@@ -5,6 +5,7 @@ export interface PathVersion {
   id: string; path_id: string; version_number: number; name: string; description: string;
   status: 'draft' | 'published' | 'archived';
   all_departments: boolean;
+  organization_code: 'KA' | 'KC'; organization_audience: 'KA' | 'KC' | 'shared';
 }
 export interface PathCourse { version_id: string; course_id: string; position: number; required: boolean }
 export interface Prerequisite { course_id: string; prerequisite_course_id: string }
@@ -57,9 +58,100 @@ export const learningPathService = {
     });
     return { paths: data[0], versions: data[1], courses: data[2], prerequisites: data[3], enrolments: data[4], progress: data[5], departments: data[6], visibility: data[7] } as PathData;
   },
+  async loadForManager(user: { id?: string; role: string; organizationCode: 'KA' | 'KC' }): Promise<PathData> {
+    configured();
+    // Resolve the manager's paths first, then fetch related rows only for those
+    // paths. In particular, avoid aggregating learning_path_progress for every
+    // enrolment in the organisation when opening the management screen.
+    let pathsQuery = supabase.from('learning_paths').select('id,name,description,created_by');
+    if (user.role !== 'super_admin') pathsQuery = pathsQuery.eq('organization_code', user.organizationCode);
+    if (user.role === 'trainer') {
+      if (!user.id) return { ...emptyPathData, departments: await this.loadManagerDepartments(user) };
+      pathsQuery = pathsQuery.eq('created_by', user.id);
+    }
+    const [pathsResult,departments] = await Promise.all([pathsQuery,this.loadManagerDepartments(user)]);
+    const { data: paths, error: pathsError } = pathsResult;
+    check(pathsError);
+    const visiblePaths = (paths || []) as LearningPath[];
+    const pathIds = visiblePaths.map(path => path.id);
+    if (!pathIds.length) return { ...emptyPathData, departments };
+
+    const { data: versions, error: versionsError } = await supabase.from('learning_path_versions')
+      .select('id,path_id,version_number,name,description,status,all_departments,organization_code,organization_audience')
+      .in('path_id', pathIds);
+    check(versionsError);
+    const visibleVersions = (versions || []) as PathVersion[];
+    const versionIds = visibleVersions.map(version => version.id);
+    if (!versionIds.length) return { ...emptyPathData, paths: visiblePaths, departments };
+
+    const coursesResult = await supabase.from('learning_path_courses')
+      .select('version_id,course_id,position,required').in('version_id', versionIds);
+    check(coursesResult.error);
+    const visibleCourses = (coursesResult.data || []) as PathCourse[];
+    return {
+      paths: visiblePaths,
+      versions: visibleVersions,
+      courses: visibleCourses,
+      prerequisites: [],
+      enrolments: [],
+      // Enrolments, prerequisites, visibility and aggregate progress are
+      // loaded only when the manager opens the relevant path action.
+      progress: [],
+      departments,
+      visibility: [],
+    };
+  },
+  async loadManagerVersionDetails(versionId: string): Promise<Pick<PathData,'courses'|'prerequisites'|'visibility'>> {
+    configured();
+    const [coursesResult,visibilityResult] = await Promise.all([
+      supabase.from('learning_path_courses').select('version_id,course_id,position,required').eq('version_id',versionId),
+      supabase.from('learning_path_version_departments').select('version_id,department_id').eq('version_id',versionId),
+    ]);
+    check(coursesResult.error);
+    check(visibilityResult.error);
+    const courses = (coursesResult.data || []) as PathCourse[];
+    const courseIds = Array.from(new Set(courses.map(course => course.course_id)));
+    let prerequisites: Prerequisite[] = [];
+    if (courseIds.length) {
+      const { data,error } = await supabase.from('course_prerequisites')
+        .select('course_id,prerequisite_course_id').in('course_id',courseIds);
+      check(error);
+      prerequisites = (data || []) as Prerequisite[];
+    }
+    return { courses,prerequisites,visibility: (visibilityResult.data || []) as PathData['visibility'] };
+  },
+  async loadManagerEnrolments(pathId: string,versionId?: string): Promise<PathEnrolment[]> {
+    configured();
+    let query = supabase.from('learning_path_enrolments')
+      .select('id,path_id,version_id,user_id,source,due_at').eq('path_id',pathId);
+    if (versionId) query = query.eq('version_id',versionId);
+    const { data,error } = await query;
+    check(error);
+    return (data || []) as PathEnrolment[];
+  },
+  async loadManagerProgress(versionId: string): Promise<PathProgress[]> {
+    configured();
+    const { data, error } = await supabase.from('learning_path_progress')
+      .select('enrolment_id,path_id,version_id,user_id,progress_percent,completed_courses,required_courses')
+      .eq('version_id', versionId);
+    check(error);
+    return (data || []) as PathProgress[];
+  },
+  async loadManagerDepartments(user: { role: string; organizationCode: 'KA' | 'KC' }) {
+    let query = supabase.from('departments').select('id,name');
+    if (user.role !== 'super_admin') query = query.eq('organization_code', user.organizationCode);
+    const { data, error } = await query;
+    check(error);
+    return (data || []) as PathData['departments'];
+  },
   async setVisibility(versionId: string, all: boolean, departmentIds: string[]) {
     configured();
     const { error } = await supabase.rpc('set_department_visibility', { p_kind:'learning_path', p_id:versionId, p_all:all, p_department_ids:all ? [] : departmentIds });
+    check(error);
+  },
+  async setOrganizationAudience(versionId: string,audience: 'KA' | 'KC' | 'shared') {
+    configured();
+    const { error } = await supabase.rpc('set_learning_path_organization_audience',{p_version_id:versionId,p_audience:audience});
     check(error);
   },
   async saveDraft(input: { name: string; description: string; versionId: string | null;
