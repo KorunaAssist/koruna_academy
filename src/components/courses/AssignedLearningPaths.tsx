@@ -2,7 +2,7 @@ import type { UserSessionData } from '../../services/auth';
 import { useCallback, useEffect, useState } from 'react';
 import type { UserProgress } from '../../services/db';
 import { learningPathService, type PathEnrolment, type PathVersion, type PathCourse } from '../../services/learningPaths';
-import { coursePercent } from '../../services/learningPathRules';
+import { learningPathPercent } from '../../services/learningPathRules';
 import './learningPaths.css';
 
 export function AssignedLearningPaths({ userSession, userProgress, onOpen }: { userSession: UserSessionData; userProgress: UserProgress[]; onOpen: () => void }) {
@@ -36,9 +36,7 @@ export function AssignedLearningPaths({ userSession, userProgress, onOpen }: { u
     {!loading && !error && !assignments.length && <p className="lp-muted">Learning paths assigned by your admin will appear here.</p>}
     <div className="lp-card-grid">{assignments.map(enrolment => {
       const version = data.versions.find(v => v.id === enrolment.version_id);
-      const required = data.courses.filter(course => course.version_id===enrolment.version_id && course.required);
-      const percentages = required.map(course => coursePercent(course.course_id,userProgress));
-      const progress = percentages.length ? (percentages.every(percent => percent>=100) ? 100 : Math.min(99,Math.floor(percentages.reduce((sum,percent) => sum+percent,0)/percentages.length))) : 0;
+      const progress = learningPathPercent(enrolment.version_id,data.courses,userProgress);
       return <button className="lp-roadmap-card" key={enrolment.id} onClick={onOpen}>
         <span className="lp-badge">Assigned</span>
         <h3>{version?.name || 'Assigned learning path'}</h3>

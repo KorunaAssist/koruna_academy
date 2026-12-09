@@ -9,6 +9,7 @@ export interface PathVersion {
 }
 export interface PathCourse { version_id: string; course_id: string; position: number; required: boolean }
 export interface Prerequisite { course_id: string; prerequisite_course_id: string }
+export interface SharedManagerPath { version_id: string; name: string; description: string; version_number: number; organization_code: 'KA' | 'KC' }
 export interface PathEnrolment {
   id: string; path_id: string; version_id: string; user_id: string;
   source: 'self' | 'automatic' | 'assigned'; due_at: string | null;
@@ -31,6 +32,12 @@ function check(error: { message: string } | null) {
   if (error) throw new Error(error.message);
 }
 export const learningPathService = {
+  async sharedForManager(): Promise<SharedManagerPath[]> {
+    configured();
+    const {data,error} = await supabase.rpc('get_shared_learning_paths_for_managers');
+    check(error);
+    return (data || []) as SharedManagerPath[];
+  },
   async loadAssignedForUser(userId: string): Promise<{enrolments: PathEnrolment[]; versions: PathVersion[]; courses: PathCourse[]}> {
     configured();
     const enrolmentsResult = await supabase.from('learning_path_enrolments')
@@ -61,6 +68,43 @@ export const learningPathService = {
     const { data,error } = await supabase.from('course_prerequisites').select('*');
     check(error);
     return (data || []) as Prerequisite[];
+  },
+  async loadForLearner(userId?: string): Promise<PathData> {
+    configured();
+    if (!userId) throw new Error('Unable to identify your account. Please sign in again.');
+    // Fetch only this learner's enrolments and readable published versions.
+    // In particular, never aggregate the progress view across all learners.
+    const [enrolmentsResult,publishedResult,departmentsResult] = await Promise.all([
+      supabase.from('learning_path_enrolments').select('id,path_id,version_id,user_id,source,due_at').eq('user_id',userId),
+      supabase.from('learning_path_versions').select('id,path_id,version_number,name,description,status,all_departments,organization_code,organization_audience').eq('status','published'),
+      supabase.from('departments').select('id,name'),
+    ]);
+    check(enrolmentsResult.error);check(publishedResult.error);check(departmentsResult.error);
+    const enrolments = (enrolmentsResult.data || []) as PathEnrolment[];
+    const published = (publishedResult.data || []) as PathVersion[];
+    const publishedIds = new Set(published.map(version => version.id));
+    const missingIds = Array.from(new Set(enrolments.map(item => item.version_id))).filter(id => !publishedIds.has(id));
+    let pinned: PathVersion[] = [];
+    if (missingIds.length) {
+      const result = await supabase.from('learning_path_versions').select('id,path_id,version_number,name,description,status,all_departments,organization_code,organization_audience').in('id',missingIds);
+      check(result.error);pinned = (result.data || []) as PathVersion[];
+    }
+    const versions = [...published,...pinned];
+    const versionIds = versions.map(version => version.id);
+    if (!versionIds.length) return {...emptyPathData,enrolments,departments:departmentsResult.data || []};
+    const [coursesResult,visibilityResult] = await Promise.all([
+      supabase.from('learning_path_courses').select('version_id,course_id,position,required').in('version_id',versionIds),
+      supabase.from('learning_path_version_departments').select('version_id,department_id').in('version_id',versionIds),
+    ]);
+    check(coursesResult.error);check(visibilityResult.error);
+    const courses = (coursesResult.data || []) as PathCourse[];
+    const courseIds = Array.from(new Set(courses.map(course => course.course_id)));
+    let prerequisites: Prerequisite[] = [];
+    if (courseIds.length) {
+      const result = await supabase.from('course_prerequisites').select('course_id,prerequisite_course_id').in('course_id',courseIds);
+      check(result.error);prerequisites = (result.data || []) as Prerequisite[];
+    }
+    return {...emptyPathData,versions,enrolments,courses,prerequisites,departments:departmentsResult.data || [],visibility:visibilityResult.data || []};
   },
   async load(): Promise<PathData> {
     configured();
