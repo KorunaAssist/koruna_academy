@@ -12,7 +12,7 @@ import {
 interface UseSessionTimeoutOptions {
   isActive: boolean;
   onSessionExpired: (reason: string) => void;
-  customTimeoutMinutes?: number;
+  customTimeoutMinutes?: number;  
   warningThresholdSeconds?: number;
 }
 

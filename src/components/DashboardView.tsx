@@ -127,6 +127,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [surveyError,setSurveyError] = useState('');
   const [submittingSurvey,setSubmittingSurvey] = useState(false);
   const [submitSurveyAnonymously,setSubmitSurveyAnonymously] = useState(false);
+  const [quizFeedbackCourse,setQuizFeedbackCourse] = useState<Course | null>(null);
+  const [quizFeedbackError,setQuizFeedbackError] = useState('');
+  const [isQuizSubmitting,setIsQuizSubmitting] = useState(false);
+  const quizSubmissionRef = useRef(false);
   const [certificateAfterSurvey,setCertificateAfterSurvey] = useState<{ course: Course; date: string; id: string } | null>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const notificationsMenuRef = useRef<HTMLDivElement>(null);
@@ -580,7 +584,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       await courseSurveyService.submit(pendingSurvey.course.id,surveyAnswers,submitSurveyAnonymously);
       const title = pendingSurvey.course.title;
       setPendingSurvey(null);
-      if (certificateAfterSurvey) { setViewingCertificate(certificateAfterSurvey); setCertificateAfterSurvey(null); }
+      if (quizFeedbackCourse) { setQuizFeedbackCourse(null); setQuizFeedbackError(''); }
+      else if (certificateAfterSurvey) { setViewingCertificate(certificateAfterSurvey); setCertificateAfterSurvey(null); }
       else setCompletedCourseModal({ title });
     } catch (error) { setSurveyError(error instanceof Error ? error.message : 'Unable to submit feedback.'); }
     finally { setSubmittingSurvey(false); }
@@ -593,6 +598,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const wasOpeningCertificate = !!certificateAfterSurvey;
     setPendingSurvey(null);
     setCertificateAfterSurvey(null);
+    if (quizFeedbackCourse) { setQuizFeedbackCourse(null); setQuizFeedbackError(''); return; }
     if (wasOpeningCertificate && required) {
       showToast('Feedback is required before the certificate can be viewed. You can submit it later.');
       return;
@@ -622,8 +628,29 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     setQuizTextAnswers(prev => ({ ...prev, [questionIdx]: text }));
   };
 
+  const checkQuizFeedback = async (course: Course) => {
+    const status = await courseSurveyService.status(course.id);
+    if (status.enabled && !status.submitted) {
+      const survey = await courseSurveyService.load(course.id);
+      if (!survey.enabled) throw new Error('The course feedback could not be loaded. Please retry.');
+      setSurveyAnswers({});setSurveyError('');setSubmitSurveyAnonymously(false);
+      setQuizFeedbackCourse(course);setQuizFeedbackError('');
+      setPendingSurvey({course,survey,required:status.required_for_certificate});
+    } else {setQuizFeedbackCourse(null);setQuizFeedbackError('');}
+  };
+
+  const retryQuizFeedback = async () => {
+    if (!quizFeedbackCourse || quizSubmissionRef.current) return;
+    quizSubmissionRef.current = true;setIsQuizSubmitting(true);
+    try {await checkQuizFeedback(quizFeedbackCourse);}
+    catch (error) {setQuizFeedbackError(error instanceof Error ? error.message : 'Unable to check course feedback.');}
+    finally {quizSubmissionRef.current = false;setIsQuizSubmitting(false);}
+  };
+
   const handleQuizSubmit = async () => {
-    if (!studyingCourse || !studyingCourse.quiz) return;
+    if (!studyingCourse || !studyingCourse.quiz?.length || quizSubmissionRef.current) return;
+    quizSubmissionRef.current = true;
+    setIsQuizSubmitting(true);
 
     let correctCount = 0;
     studyingCourse.quiz.forEach((q, idx) => {
@@ -670,13 +697,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         await loadPlatformData();
         setQuizScore(score);
         setQuizPassed(passed);
+        if (passed && prog.progressPercent >= 100) {
+          try {await checkQuizFeedback(studyingCourse);}
+          catch (error) {setQuizFeedbackCourse(studyingCourse);setQuizFeedbackError(error instanceof Error ? error.message : 'Unable to check course feedback.');}
+        }
         setQuizSubmitted(true);
         showToast(`Quiz completed: Scored ${score}% (${passed ? 'PASSED' : 'FAILED'})`);
       }
     } catch (err) {
       console.error('Unable to save quiz:', err);
       showToast(err instanceof Error ? err.message : 'Unable to save quiz results. Please try again.');
-    }
+    } finally {quizSubmissionRef.current = false;setIsQuizSubmitting(false);}
   };
 
   const handlePracticalSubmit = async (e: React.FormEvent) => {
@@ -1030,8 +1061,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       )}
 
+      {isQuizSubmitting && <LoadingModal variant="modal" message="Submitting quiz and checking course feedback…"/>}
+      {quizFeedbackCourse && quizFeedbackError && !pendingSurvey && <div className="koruna-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="quiz-feedback-error-title" style={{zIndex:10001}}><div className="koruna-modal-content" style={{maxWidth:480,padding:'2rem',borderRadius:16}}><h2 id="quiz-feedback-error-title">Unable to load course feedback</h2><p role="alert" style={{margin:'1rem 0',color:'#b42318'}}>{quizFeedbackError}</p><p style={{marginBottom:'1rem'}}>Your quiz result was saved. Please retry the feedback check.</p><button type="button" className="btn-koruna-solid" disabled={isQuizSubmitting} onClick={() => void retryQuizFeedback()}>Retry</button></div></div>}
       {pendingSurvey && (
-        <div className="koruna-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="course-survey-title">
+        <div className="koruna-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="course-survey-title" style={{zIndex:10001}}>
           <div className="koruna-modal-content" style={{ maxWidth: '620px', padding: '2rem', borderRadius: '16px', maxHeight: '90vh', overflowY: 'auto' }}>
             <h2 id="course-survey-title" style={{ marginTop: 0 }}>Course feedback</h2>
             <p style={{ color: '#475569' }}>You completed <strong style={{ color: '#1e293b' }}>{pendingSurvey.course.title}</strong>. Your feedback helps improve KA Acad.</p>
