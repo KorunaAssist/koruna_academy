@@ -1,0 +1,18 @@
+.kc-learning-tabs{display:flex;gap:.5rem;overflow-x:auto;border-bottom:1px solid var(--koruna-border-color)}
+.kc-learning-tabs button{white-space:nowrap;border:0;border-bottom:3px solid transparent;background:transparent;color:inherit;padding:.8rem 1rem;font:inherit;font-weight:600;cursor:pointer}
+.kc-learning-tabs button.active{border-bottom-color:var(--koruna-primary);color:var(--koruna-primary)}
+.kc-learning-filters{display:flex;justify-content:space-between;gap:1rem;margin-bottom:1rem;flex-wrap:wrap}
+.kc-learning-filter-actions{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.kc-learning-filters label{display:flex;align-items:center;gap:.5rem;font-size:.85rem}
+.kc-learning-filters select{font:inherit;color:inherit;background:transparent;border:1px solid var(--koruna-border-color);border-radius:8px;padding:.55rem}
+.kc-learning-list{padding:0 1.25rem}
+.kc-learning-row{display:grid;grid-template-columns:48px minmax(140px,2fr) minmax(75px,.7fr) minmax(100px,1fr) minmax(95px,.8fr) auto;gap:1rem;align-items:center;padding:1rem 0;border-bottom:1px solid var(--koruna-border-color)}
+.kc-learning-row:last-child{border-bottom:0}
+.kc-learning-icon{width:48px;height:48px;display:grid;place-items:center;border:1px solid var(--koruna-border-color);border-radius:10px;color:var(--koruna-primary);overflow:hidden}
+.kc-learning-icon img{width:100%;height:100%;object-fit:cover}
+.kc-learning-title{min-width:0;display:flex;flex-direction:column;gap:.3rem;overflow-wrap:anywhere}
+.kc-learning-title span,.kc-learning-due{font-size:.8rem;color:var(--koruna-text-muted)}
+.kc-my-learning .lp-workspace{padding:0}
+@media(max-width:900px){.kc-learning-row{grid-template-columns:48px minmax(0,1fr) auto}.kc-learning-row .kc-course-status{grid-column:2}.kc-learning-row .kc-course-progress{grid-column:2}.kc-learning-row .kc-learning-due{grid-column:2}.kc-learning-row button{grid-column:3;grid-row:2 / span 3;align-self:center}}
+@media(max-width:480px){.kc-learning-filters label{flex:1}.kc-learning-filters select{min-width:0;width:100%}.kc-learning-row{gap:.6rem}}
+.kc-dashboard-header .kc-header-greeting h1{font-size:1.85rem;line-height:1.2;margin:0}

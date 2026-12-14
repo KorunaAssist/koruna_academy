@@ -16,6 +16,7 @@ import { dashboardLearningStats } from '../../services/dashboardLearningStats';
 import { AssignedLearningPaths } from '../courses/AssignedLearningPaths';
 import { RecommendedCourses } from './RecommendedCourses';
 import { loadLearningStreak } from '../../services/learningStreak';
+import { KcTrainingDashboard } from './KcTrainingDashboard';
 
 export interface KorunaAcademyDashboardProps {
   view?: 'dashboard' | 'my_courses';
@@ -318,6 +319,8 @@ export const KorunaAcademyDashboard: React.FC<KorunaAcademyDashboardProps> = ({
       </div>
     );
   }
+
+  if (userSession.organizationCode === 'KC') return <KcTrainingDashboard userSession={userSession} courses={courses} users={users} userProgress={userProgress} onStartStudy={onStartStudy} onTabChange={onTabChange} searchQuery={searchQuery}/>;
 
   return (
     <div style={{ padding: '1.75rem 2rem 3rem 2rem', backgroundColor: '#f8fafc', minHeight: '100%' }}>
