@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Bell, BookOpen, CheckCircle2, Clock, PlayCircle } from 'lucide-react';
+import { BookOpen, CheckCircle2, Clock, PlayCircle } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { dashboardLearningStats } from '../../services/dashboardLearningStats';
 import { isCourseAssigned } from '../../services/courseAccess';
 import { LearningPathView } from '../courses/LearningPathView';
 import { CareerPathView } from '../career/CareerPathView';
 import { SkillsDashboard } from '../courses/SkillsDashboard';
+import { TrainingAnnouncements } from './TrainingAnnouncements';
 import type { KorunaAcademyDashboardProps } from './KorunaAcademyDashboard';
 import './kcTrainingDashboard.css';
 import './kcMyLearning.css';
@@ -16,23 +17,16 @@ const tabs: { id: LearningTab; label: string }[] = [
   { id: 'career', label: 'Career Paths' }, { id: 'skills', label: 'Skills Dashboard' }, { id: 'completed', label: 'Completed' },
 ];
 
-export function KcMyLearning({ userSession, courses, users, userProgress, onStartStudy, onTabChange, searchQuery = '' }: KorunaAcademyDashboardProps) {
+export function KcMyLearning({ userSession, courses, users, userProgress, onStartStudy, onTabChange, searchQuery = '', setSearchQuery }: KorunaAcademyDashboardProps) {
   const [tab, setTab] = useState<LearningTab>(() => {
     const saved = sessionStorage.getItem('kc-my-learning-tab');
     return tabs.some(item => item.id === saved) ? saved as LearningTab : 'courses';
   });
   const [status, setStatus] = useState('all');
   const [sort, setSort] = useState('due');
-  const [announcement, setAnnouncement] = useState<{ content: string } | null>(null);
+  const [pathVersion, setPathVersion] = useState(() => { const version = sessionStorage.getItem('kc-learning-path-version') || ''; sessionStorage.removeItem('kc-learning-path-version'); return version; });
   const [pathCount, setPathCount] = useState<number | null>(null);
   const [careerCount, setCareerCount] = useState<number | null>(null);
-  useEffect(() => {
-    let active = true;
-    if (isSupabaseConfigured()) void supabase.from('posts').select('content,created_at').eq('category', 'Announcements').order('created_at', { ascending: false }).limit(1).then(({ data, error }) => {
-      if (active && !error) setAnnouncement(data?.[0] || null);
-    });
-    return () => { active = false; };
-  }, [userSession.id]);
   useEffect(() => {
     let active = true;
     const loadCounts = async () => {
@@ -91,7 +85,7 @@ export function KcMyLearning({ userSession, courses, users, userProgress, onStar
           <div className="kc-progress-stats">{[[Clock, counts[0], 'In Progress'], [CheckCircle2, counts[1], 'Completed'], [PlayCircle, counts[2], 'Not Started']].map(([Icon, count, label]) => { const StatIcon = Icon as typeof Clock; return <div key={label as string}><StatIcon size={19}/><strong>{count as number}</strong><span>{label as string}</span></div>; })}</div>
         </div>
       </section>
-      <section className="kc-dash-card kc-announcement"><div className="kc-section-heading"><h2><Bell size={19}/> Announcement</h2></div>{announcement ? <><strong>Latest announcement</strong><p>{announcement.content}</p><button type="button" className="kc-text-action" onClick={() => onTabChange('dashboard')}>Read more</button></> : <p className="kc-muted">No announcements available.</p>}</section>
+      <TrainingAnnouncements onCourse={title => { setSearchQuery?.(title); onTabChange('catalog_courses'); }} onPath={version => { setPathVersion(version); changeTab('paths'); }}/>
     </div>
     <div className="kc-learning-tabs" role="tablist" aria-label="My learning sections">{tabs.map(item => <button type="button" role="tab" aria-selected={tab === item.id} aria-controls="kc-learning-panel" key={item.id} className={tab === item.id ? 'active' : ''} onClick={() => changeTab(item.id)}>{item.label} {tabCounts[item.id] !== null && <span>({tabCounts[item.id]})</span>}</button>)}</div>
     <div id="kc-learning-panel" role="tabpanel">
@@ -103,7 +97,7 @@ export function KcMyLearning({ userSession, courses, users, userProgress, onStar
           <span className="kc-learning-due">{dueDate ? `Due ${new Date(`${dueDate.slice(0, 10)}T00:00:00`).toLocaleDateString()}` : 'No deadline'}</span><button type="button" className="btn-koruna-outline" onClick={() => onStartStudy(course, record?.applicationId)}>{percent >= 100 ? 'Review' : percent > 0 ? 'Continue' : 'Start'}</button>
         </article>)}{!visible.length && <p className="kc-muted">{searchQuery || status !== 'all' ? 'No courses match your filters.' : tab === 'completed' ? 'You have no completed courses yet.' : 'You have no assigned courses yet.'}</p>}</div>
       </>}
-      {tab === 'paths' && <LearningPathView userSession={userSession} courses={courses} userProgress={userProgress} onStartStudy={onStartStudy} initialTab={sessionStorage.getItem('kc-learning-path-collection') === 'mine' ? 'mine' : 'assigned'}/>}
+      {tab === 'paths' && <LearningPathView userSession={userSession} courses={courses} userProgress={userProgress} onStartStudy={onStartStudy} initialTab={sessionStorage.getItem('kc-learning-path-collection') === 'mine' ? 'mine' : 'assigned'} initialVersionId={pathVersion}/>}
       {tab === 'career' && <CareerPathView userSession={userSession} courses={courses} userProgress={userProgress} assignedCourseIds={assigned.map(row => row.course.id)} onStartStudy={onStartStudy} onTabChange={next => next === 'skills' ? changeTab('skills') : onTabChange(next)}/>}
       {tab === 'skills' && <SkillsDashboard userId={userSession.id} courses={courses} userProgress={userProgress} onStartStudy={onStartStudy}/>}
     </div>

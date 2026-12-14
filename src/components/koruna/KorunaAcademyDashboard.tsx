@@ -320,7 +320,7 @@ export const KorunaAcademyDashboard: React.FC<KorunaAcademyDashboardProps> = ({
     );
   }
 
-  if (userSession.organizationCode === 'KC') return <KcTrainingDashboard userSession={userSession} courses={courses} users={users} userProgress={userProgress} onStartStudy={onStartStudy} onTabChange={onTabChange} searchQuery={searchQuery}/>;
+  if (userSession.organizationCode === 'KC') return <KcTrainingDashboard userSession={userSession} courses={courses} users={users} userProgress={userProgress} onStartStudy={onStartStudy} onTabChange={onTabChange} searchQuery={searchQuery} setSearchQuery={setSearchQuery}/>;
 
   return (
     <div style={{ padding: '1.75rem 2rem 3rem 2rem', backgroundColor: '#f8fafc', minHeight: '100%' }}>

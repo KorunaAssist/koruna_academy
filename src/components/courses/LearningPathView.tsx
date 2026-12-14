@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, BookOpen, Check, CircleCheck, Lock, Play, Route, Search, Target } from 'lucide-react';
 import type { Course, UserProgress } from '../../services/db';
 import type { UserSessionData } from '../../services/auth';
@@ -13,8 +13,9 @@ export interface LearningPathViewProps {
   userProgress?: UserProgress[];
   onStartStudy?: (course: Course) => void;
   initialTab?: 'mine' | 'assigned' | 'explore';
+  initialVersionId?: string;
 }
-export function LearningPathView({ userSession,courses = [],userProgress = [],onStartStudy,initialTab = 'mine' }: LearningPathViewProps) {
+export function LearningPathView({ userSession,courses = [],userProgress = [],onStartStudy,initialTab = 'mine',initialVersionId }: LearningPathViewProps) {
   const { data,loading,error,reload } = useLearningPaths(userSession.id,undefined,true);
   const [selectedId,setSelectedId] = useState('');
   const [busy,setBusy] = useState(false);
@@ -31,6 +32,14 @@ export function LearningPathView({ userSession,courses = [],userProgress = [],on
   // and that organisation's department rows are not visible here. Supabase RLS
   // has already checked the learner's department and each course by name.
   const discover = published.filter(v => (v.organization_audience === 'shared' || v.organization_audience === userSession.organizationCode) && (v.all_departments !== false || (v.organization_audience === 'shared' && v.organization_code !== userSession.organizationCode && userSession.role !== 'super_admin') || data.visibility.some(link => link.version_id === v.id && link.department_id === departmentId)) && !myEnrolments.some(e => e.path_id === v.path_id));
+  useEffect(() => {
+    if (loading || !initialVersionId) return;
+    const target = data.versions.find(version => version.id === initialVersionId);
+    if (!target) return;
+    const enrolled = myVersions.find(version => version.path_id === target.path_id);
+    if (enrolled) { setTab('mine'); setSelectedId(enrolled.id); }
+    else if (discover.some(version => version.id === target.id)) { setTab('explore'); setSelectedId(target.id); }
+  }, [loading, initialVersionId]);
   const tabVersions = tab === 'mine' ? myVersions : tab === 'assigned' ? assignedVersions : discover;
   const selected = tabVersions.find(v => v.id === selectedId) || tabVersions[0];
   const enrolment = myEnrolments.find(e => e.version_id === selected?.id);
