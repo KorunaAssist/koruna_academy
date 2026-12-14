@@ -11,6 +11,7 @@ export interface CareerPath {
   id: string; name: string; description: string; stages: CareerStage[];
   status: 'draft' | 'published' | 'archived'; created_by: string | null; created_at: string;
   all_departments: boolean;
+  organization_code: 'KA' | 'KC'; organization_audience: 'KA' | 'KC' | 'shared';
 }
 export interface CareerGoal { user_id: string; path_id: string; selected_at: string }
 export interface CareerWorkspace {
@@ -66,6 +67,11 @@ export const careerPathService = {
   async setVisibility(id: string, all: boolean, departmentIds: string[]) {
     configured();
     const {error} = await supabase.rpc('set_department_visibility',{p_kind:'career_path',p_id:id,p_all:all,p_department_ids:all ? [] : departmentIds});
+    check(error);
+  },
+  async setOrganizationAudience(id: string, audience: 'KA' | 'KC' | 'shared') {
+    configured();
+    const {error} = await supabase.rpc('set_career_path_organization_audience',{p_path_id:id,p_audience:audience});
     check(error);
   },
   async save(input: { name: string; description: string; stages: CareerStage[]; id?: string; publish: boolean }) {
