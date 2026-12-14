@@ -522,14 +522,15 @@ export const Header: React.FC<HeaderProps> = (props) => {
   }
 
   return (
-    <header className="kh-header">
+    <header className={`kh-header${props.userSession.organizationCode === 'KC' && (props.activeTab === 'catalog' || props.activeTab === 'my_courses' || props.activeTab === 'certificates' || props.activeTab === 'ai_toolkit' || props.activeTab === 'ai_tools') && !props.studyingCourse ? ' kc-dashboard-header' : ''}`}>
       <div className="kh-search-wrap">
         <Search size={16} className="kh-search-icon" />
         <input
           type="text"
-          placeholder="Search courses, skills, certificates..."
+          placeholder={props.userSession.organizationCode === 'KC' && (props.activeTab === 'ai_toolkit' || props.activeTab === 'ai_tools') ? 'Search tools, guides, and templates...' : props.userSession.organizationCode === 'KC' && props.activeTab === 'certificates' ? 'Search certificates and completed learning...' : 'Search courses, skills, certificates...'}
           value={props.searchQuery || ''}
           onChange={(e) => props.setSearchQuery?.(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && props.userSession.organizationCode === 'KC' && props.activeTab === 'catalog') props.onTabChange('catalog_courses'); }}
           className="kh-search-input"
         />
       </div>

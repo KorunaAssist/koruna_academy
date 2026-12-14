@@ -101,6 +101,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     'catalog',
     'catalog_courses',
     'my_courses',
+    'ai_toolkit',
+    'ai_tools',
     'learning_path',
     'progress',
     'certificates',
@@ -200,7 +202,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
 
               {/* KORUNA ACADEMY SIDEBAR MENU */}
-              {KORUNA_ACADEMY_NAV.filter(item => canAccessTab(userSession.role, item.id)).map((item) => {
+              {userSession.organizationCode === 'KC' && <>
+                {[{id:'catalog',label:'Home',icon:Home},{id:'my_courses',label:'My Learning',icon:GraduationCap}].filter(item => canAccessTab(userSession.role,item.id)).map(item => {const IconComponent=item.icon;return <button type="button" key={item.id} className={`koruna-sidebar-item ${activeTab===item.id && !studyingCourse ? 'active' : ''}`} onClick={() => handleItemClick(item.id)}><IconComponent size={18} className="koruna-sidebar-item-icon"/><span>{item.label}</span></button>;})}
+                <button type="button" className={`koruna-sidebar-item ${(activeTab === 'ai_toolkit' || activeTab === 'ai_tools') && !studyingCourse ? 'active' : ''}`} onClick={() => handleItemClick('ai_toolkit')}><Sliders size={18} className="koruna-sidebar-item-icon"/><span>AI Toolkit</span></button>
+                {canAccessTab(userSession.role,'certificates') && <button type="button" className={`koruna-sidebar-item ${activeTab==='certificates' && !studyingCourse ? 'active' : ''}`} onClick={() => handleItemClick('certificates')}><Award size={18} className="koruna-sidebar-item-icon"/><span>Certificates</span></button>}
+              </>}
+              {KORUNA_ACADEMY_NAV.filter(item => canAccessTab(userSession.role, item.id) && (userSession.organizationCode !== 'KC' || !['catalog','my_courses','catalog_courses','certificates','learning_path','career_path','progress','skills'].includes(item.id))).map((item) => {
                 const IconComponent = item.icon;
                 const isActive = activeTab === item.id && !studyingCourse;
 

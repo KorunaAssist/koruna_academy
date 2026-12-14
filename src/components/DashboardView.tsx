@@ -17,6 +17,7 @@ import { CourseCard } from './courses/CourseCard';
 import { CertificateView } from './courses/CertificateView';
 import { CompletionCelebration } from './courses/CompletionCelebration';
 import { EarnedCertificates } from './courses/EarnedCertificates';
+import { KcCertificates } from './koruna/KcCertificates';
 import { MyProgress } from './courses/MyProgress';
 import { LearningPathView } from './courses/LearningPathView';
 import { SkillsDashboard } from './courses/SkillsDashboard';
@@ -28,6 +29,8 @@ import { ProfileView } from './ProfileView';
 import { UnderDevelopment } from './UnderDevelopment';
 import { KorunaHomeView } from './koruna/KorunaHomeView';
 import { KorunaAcademyDashboard } from './koruna/KorunaAcademyDashboard';
+import { KcMyLearning } from './koruna/KcMyLearning';
+import { KcAiToolkit } from './koruna/KcAiToolkit';
 import { KnowledgeHubView } from './koruna/KnowledgeHubView';
 import { can, canAccessAdminTab, canManageCourse, safeTab } from '../services/authorization';
 import { learningPathService } from '../services/learningPaths';
@@ -51,7 +54,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onSignOut,
   onProfileUpdated
 }) => {
-  const activeTab = safeTab(userSession.role, requestedTab);
+  const activeTab = ['ai_toolkit','ai_tools'].includes(requestedTab) && userSession.organizationCode !== 'KC' ? 'catalog' : safeTab(userSession.role, requestedTab);
   // --- CORE SYSTEM STATE ---
   const [courses, setCourses] = useState<Course[]>([]);
   const [enrolledPathCourseIds, setEnrolledPathCourseIds] = useState<string[]>([]);
@@ -140,6 +143,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       'catalog',
       'catalog_courses',
       'my_courses',
+      'ai_toolkit',
+      'ai_tools',
       'learning_path',
       'progress',
       'certificates',
@@ -740,7 +745,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   // Get date and cert ID for earned certificates
   const getCertData = (courseId: string) => {
-    const progress = userProgress.filter(p => p.courseId === courseId && p.progressPercent >= 100).sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''))[0];
+    const progress = currentUserProgress.filter(p => p.courseId === courseId && p.progressPercent >= 100).sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''))[0];
     return { date: formatCertificateIssueDate(progress), id: `CERT-${courseId.toUpperCase()}-${progress?.applicationId || 0}` };
   };
 
@@ -1287,7 +1292,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             )}
 
             {/* TAB 2: KORUNA ACADEMY DASHBOARD */}
-            {(activeTab === 'catalog' || activeTab === 'my_courses') && (
+            {activeTab === 'my_courses' && userSession.organizationCode === 'KC' && <KcMyLearning userSession={userSession} courses={learnerCourses} users={users} userProgress={userProgress} onStartStudy={handleStartStudy} onTabChange={handleTabChange} searchQuery={searchQuery} />}
+            {(activeTab === 'ai_toolkit' || activeTab === 'ai_tools') && userSession.organizationCode === 'KC' && <KcAiToolkit view={activeTab === 'ai_tools' ? 'tools' : 'home'} searchQuery={searchQuery} setSearchQuery={setSearchQuery} onTabChange={handleTabChange}/>}
+            {(activeTab === 'catalog' || (activeTab === 'my_courses' && userSession.organizationCode !== 'KC')) && (
               <KorunaAcademyDashboard
                 key={activeTab}
                 view={activeTab === 'my_courses' ? 'my_courses' : 'dashboard'}
@@ -1470,7 +1477,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               />
             )}
             {/* TAB 5: MY CERTIFICATES */}
-            {activeTab === 'certificates' && (
+            {activeTab === 'certificates' && userSession.organizationCode === 'KC' && <KcCertificates userSession={userSession} courses={courses} progress={currentUserProgress} searchQuery={searchQuery} onView={course => { void openCertificate(course); }} onStudy={handleStartStudy} onBrowse={() => handleTabChange('catalog_courses')} onPaths={() => { sessionStorage.setItem('kc-my-learning-tab', 'paths'); sessionStorage.setItem('kc-learning-path-collection', 'mine'); handleTabChange('my_courses'); }}/>} 
+            {activeTab === 'certificates' && userSession.organizationCode !== 'KC' && (
               <EarnedCertificates
                 courses={courses}
                 progress={userProgress}

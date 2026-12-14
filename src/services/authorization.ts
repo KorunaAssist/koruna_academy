@@ -2,7 +2,7 @@ export const USER_ROLES = ['employee', 'team_leader', 'trainer', 'admin', 'super
 export type UserRole = typeof USER_ROLES[number];
 export type Capability = 'viewDashboard' | 'studyCourses' | 'viewTeamReports' | 'assignCourses' | 'approveAssessments' | 'editCourses' | 'manageUsers' | 'systemSettings';
 
-const LEARNING_TABS = new Set(['dashboard', 'home', 'learn', 'catalog', 'catalog_courses', 'my_courses', 'knowledge_base', 'feed', 'rewards', 'engage', 'career', 'career_path', 'my_koruna', 'learning_path', 'progress', 'certificates', 'skills', 'notifications', 'settings', 'profile']);
+const LEARNING_TABS = new Set(['dashboard', 'home', 'learn', 'catalog', 'catalog_courses', 'my_courses', 'ai_toolkit', 'ai_tools', 'knowledge_base', 'feed', 'rewards', 'engage', 'career', 'career_path', 'my_koruna', 'learning_path', 'progress', 'certificates', 'skills', 'notifications', 'settings', 'profile']);
 const ADMIN_TABS = new Set(['team_reports', 'quiz_scores', 'feedback_reports', 'overview', 'creator', 'inventory', 'document_inventory', 'certificate_templates', 'assignments', 'learning_paths', 'career_paths', 'role_skills', 'skill_catalogue', 'teams', 'users', 'departments', 'permissions', 'settings']);
 const TRAINER_TABS = new Set(['team_reports', 'feedback_reports', 'creator', 'inventory', 'certificate_templates', 'assignments', 'learning_paths', 'career_paths']);
 

@@ -23,6 +23,8 @@ export function App() {
     | 'learn'
     | 'catalog'
     | 'my_courses'
+    | 'ai_toolkit'
+    | 'ai_tools'
     | 'knowledge_base'
     | 'feed'
     | 'rewards'
