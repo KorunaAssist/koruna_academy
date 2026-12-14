@@ -527,7 +527,7 @@ export const Header: React.FC<HeaderProps> = (props) => {
         <Search size={16} className="kh-search-icon" />
         <input
           type="text"
-          placeholder={props.userSession.organizationCode === 'KC' && (props.activeTab === 'ai_toolkit' || props.activeTab === 'ai_tools') ? 'Search tools, guides, and templates...' : props.userSession.organizationCode === 'KC' && props.activeTab === 'certificates' ? 'Search certificates and completed learning...' : 'Search courses, skills, certificates...'}
+          placeholder={props.userSession.organizationCode === 'KC' && props.activeTab === 'ai_news' ? 'Search AI news...' : props.userSession.organizationCode === 'KC' && (props.activeTab === 'ai_toolkit' || props.activeTab === 'ai_tools') ? 'Search tools, guides, and templates...' : props.userSession.organizationCode === 'KC' && props.activeTab === 'certificates' ? 'Search certificates and completed learning...' : 'Search courses, skills, certificates...'}
           value={props.searchQuery || ''}
           onChange={(e) => props.setSearchQuery?.(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && props.userSession.organizationCode === 'KC' && props.activeTab === 'catalog') props.onTabChange('catalog_courses'); }}

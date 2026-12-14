@@ -1,0 +1,2 @@
+[functions.refresh-ai-news]
+verify_jwt = false

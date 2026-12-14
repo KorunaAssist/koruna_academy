@@ -103,6 +103,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     'my_courses',
     'ai_toolkit',
     'ai_tools',
+    'ai_news',
     'learning_path',
     'progress',
     'certificates',
@@ -182,6 +183,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               setActiveInnerTab={setActiveInnerTab}
               setIsMobileSidebarOpen={setIsMobileSidebarOpen}
               userRole={userSession.role}
+              organizationCode={userSession.organizationCode}
             />
           ) : isAcademyMode ? (
             <>

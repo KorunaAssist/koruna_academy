@@ -31,6 +31,8 @@ import { KorunaHomeView } from './koruna/KorunaHomeView';
 import { KorunaAcademyDashboard } from './koruna/KorunaAcademyDashboard';
 import { KcMyLearning } from './koruna/KcMyLearning';
 import { KcAiToolkit } from './koruna/KcAiToolkit';
+import { AiNewsPage } from './koruna/AiNews';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { KnowledgeHubView } from './koruna/KnowledgeHubView';
 import { can, canAccessAdminTab, canManageCourse, safeTab } from '../services/authorization';
 import { learningPathService } from '../services/learningPaths';
@@ -54,7 +56,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onSignOut,
   onProfileUpdated
 }) => {
-  const activeTab = ['ai_toolkit','ai_tools'].includes(requestedTab) && userSession.organizationCode !== 'KC' ? 'catalog' : safeTab(userSession.role, requestedTab);
+  const activeTab = ['ai_toolkit','ai_tools','ai_news'].includes(requestedTab) && userSession.organizationCode !== 'KC' ? 'catalog' : safeTab(userSession.role, requestedTab);
   // --- CORE SYSTEM STATE ---
   const [courses, setCourses] = useState<Course[]>([]);
   const [enrolledPathCourseIds, setEnrolledPathCourseIds] = useState<string[]>([]);
@@ -145,6 +147,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       'my_courses',
       'ai_toolkit',
       'ai_tools',
+      'ai_news',
       'learning_path',
       'progress',
       'certificates',
@@ -867,6 +870,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       })
     );
 
+    if (!editingCourseId && !isDocument && userSession.organizationCode === 'KC' && isSupabaseConfigured()) {
+      const { error } = await supabase.rpc('record_course_publication', { p_course_id: saved.id });
+      if (error) throw new Error('The course was saved, but its announcement could not be created. Check the training announcements migration and try publishing again.');
+    }
+
     showToast(editingCourseId ? `Updated Content: "${saved.title}"` : `Created New Content: "${saved.title}"`);
     setEditingCourseId(null);
     setCourseForm({
@@ -1292,8 +1300,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             )}
 
             {/* TAB 2: KORUNA ACADEMY DASHBOARD */}
-            {activeTab === 'my_courses' && userSession.organizationCode === 'KC' && <KcMyLearning userSession={userSession} courses={learnerCourses} users={users} userProgress={userProgress} onStartStudy={handleStartStudy} onTabChange={handleTabChange} searchQuery={searchQuery} />}
+            {activeTab === 'my_courses' && userSession.organizationCode === 'KC' && <KcMyLearning userSession={userSession} courses={learnerCourses} users={users} userProgress={userProgress} onStartStudy={handleStartStudy} onTabChange={handleTabChange} searchQuery={searchQuery} setSearchQuery={setSearchQuery} />}
             {(activeTab === 'ai_toolkit' || activeTab === 'ai_tools') && userSession.organizationCode === 'KC' && <KcAiToolkit view={activeTab === 'ai_tools' ? 'tools' : 'home'} searchQuery={searchQuery} setSearchQuery={setSearchQuery} onTabChange={handleTabChange}/>}
+            {activeTab === 'ai_news' && userSession.organizationCode === 'KC' && <AiNewsPage searchQuery={searchQuery} onBack={() => handleTabChange('catalog')}/>}
             {(activeTab === 'catalog' || (activeTab === 'my_courses' && userSession.organizationCode !== 'KC')) && (
               <KorunaAcademyDashboard
                 key={activeTab}

@@ -25,6 +25,7 @@ export function App() {
     | 'my_courses'
     | 'ai_toolkit'
     | 'ai_tools'
+    | 'ai_news'
     | 'knowledge_base'
     | 'feed'
     | 'rewards'
