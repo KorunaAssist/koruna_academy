@@ -125,7 +125,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
       <aside className={`koruna-sidebar ${isMobileSidebarOpen ? 'mobile-open' : ''}`}>
         <div className="koruna-sidebar-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}>
-          {(userSession.role === 'admin' || userSession.role === 'super_admin') && activeTab === 'admin_suite' ? (
+          {userSession.organizationCode === 'KC' && activeTab === 'admin_suite' ? (
+            <img src="/koruna-logo.svg" alt="Koruna & Co logo" className="koruna-sidebar-logo-img" />
+          ) : (userSession.role === 'admin' || userSession.role === 'super_admin') && activeTab === 'admin_suite' ? (
             flipBrand
           ) : userSession.role === 'trainer' && activeTab === 'admin_suite' ? (
             <div
@@ -154,12 +156,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
             >
               <img
-                src="/Korunaacademy.png"
-                alt="Koruna Academy Logo"
+                src={userSession.organizationCode === 'KC' ? '/koruna-logo.svg' : '/Korunaacademy.png'}
+                alt={userSession.organizationCode === 'KC' ? 'Koruna & Co logo' : 'Koruna Academy logo'}
                 className="koruna-sidebar-logo-img"
                 onError={(e) => {
                   const img = e.currentTarget;
-                  if (img.src.endsWith('/Korunaacademy.png')) {
+                  if (img.src.endsWith('/Korunaacademy.png') || img.src.endsWith('/koruna-logo.svg')) {
                     img.src = '/Wkorunalogo.png';
                   }
                 }}
@@ -200,7 +202,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleItemClick('dashboard')}
               >
                 <ArrowLeft size={16} className="koruna-sidebar-item-icon" style={{ color: '#db2777' }} />
-                <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>← Return to Koruna Life</span>
+                <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>Return to Koruna Life</span>
               </button>
 
               {/* KORUNA ACADEMY SIDEBAR MENU */}
@@ -239,7 +241,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onClick={() => handleItemClick(item.id)}
                   >
                     <IconComponent size={18} className="koruna-sidebar-item-icon" />
-                    <span>{item.id === 'catalog' && userSession.organizationCode === 'KC' ? 'KC Training' : item.label}</span>
+                    <span>{item.id === 'catalog' && userSession.organizationCode === 'KC' ? 'KC Academy' : item.label}</span>
                   </button>
                 );
               })}

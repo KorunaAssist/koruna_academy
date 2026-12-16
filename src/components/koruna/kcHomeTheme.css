@@ -1,0 +1,374 @@
+/* KC employee navigation and landing-page colors. */
+.kc-home-theme {
+  --koruna-primary: #18344d;
+  --koruna-primary-hover: #10283d;
+  --koruna-primary-light: #f1edf8;
+  --koruna-light-bg: #f8f5fb;
+  --koruna-text-dark: #111113;
+  --koruna-text-muted: #333333;
+  --koruna-border-color: #e3e4eb;
+  --koruna-card-shadow: 0 3px 14px rgba(24, 52, 77, .045);
+  --font-family: 'Inter', system-ui, sans-serif;
+  --font-heading: 'Poppins', 'Inter', system-ui, sans-serif;
+  color: #111113;
+  background: #f8f5fb;
+}
+
+.kc-home-theme .koruna-dashboard-content { background: #f8f5fb; }
+.kc-employee-theme .koruna-sidebar { background: #18344d; border-color: #2c485f; }
+.kc-employee-theme .koruna-sidebar-header { border-color: rgba(255, 255, 255, .12); }
+.kc-employee-theme .koruna-sidebar-logo-img { filter: brightness(0) invert(1); }      
+.kc-employee-theme .koruna-sidebar-item { color: #e7edf2; }
+.kc-employee-theme .koruna-sidebar-item-icon { color: #c7d2df; }
+.kc-employee-theme .koruna-sidebar-item:hover { background: #294a64; color: #fff; }
+.kc-employee-theme button.koruna-sidebar-item.active,
+.kc-employee-theme button.koruna-sidebar-item[aria-current='page'] { background: #fff; border-color: #fff; color: #18344d; }
+.kc-employee-theme .koruna-sidebar-item.active .koruna-sidebar-item-icon { color: #18344d; }
+.kc-employee-theme .koruna-sidebar-item:hover .koruna-sidebar-item-icon { color: #fff; }
+.kc-employee-theme .koruna-sidebar-item.active:hover .koruna-sidebar-item-icon { color: #18344d; }
+.kc-employee-theme .koruna-sidebar-menu > button:first-child:not(.active) .koruna-sidebar-item-icon { color: #d6caee !important; }
+.kc-employee-theme .koruna-mobile-top-bar { background: #18344d; }
+
+.kc-home-theme .kh-header { background: #fff; border-color: #e3e4eb; box-shadow: 0 1px 4px rgba(24, 52, 77, .03); }
+.kc-home-theme .kh-search-input { color: #111113; border-color: #e3e4eb; background: #f8f5fb; }
+.kc-home-theme .kh-search-input:focus { border-color: #6f5183; box-shadow: 0 0 0 3px rgba(111, 81, 131, .16); }
+.kc-home-theme .kh-search-icon { color: #687585; }
+.kc-home-theme .kh-bell-btn { background: #f1edf8; color: #18344d; }
+.kc-home-theme .kh-bell-btn:hover { background: #e7dff3; }
+.kc-home-theme .kh-bell-badge { background: #4e3862; }
+.kc-home-theme .kh-avatar-sm { background: #4e3862 !important; }
+.kc-home-theme .kh-view-pill { color: #18344d; background: #f1edf8; border-color: #d6caee; }
+.kc-home-theme .kh-view-pill:hover { background: #e9e1f4; }
+
+.kc-home-theme .kc-training-dashboard { color: #111113; }
+.kc-home-theme .kc-dashboard-greeting strong,
+.kc-home-theme .kc-training-dashboard h1,
+.kc-home-theme .kc-training-dashboard h2,
+.kc-home-theme .kc-training-dashboard h3 { font-family: var(--font-heading); color: #111113; }
+.kc-home-theme .kc-dashboard-greeting strong { font-weight: 600; }
+.kc-home-theme .kc-dashboard-greeting span { color: #333333; }
+.kc-home-theme .kc-dash-card { background: #fff; border-color: #e3e4eb; border-radius: 16px; box-shadow: var(--koruna-card-shadow); }
+.kc-home-theme .kc-progress-card { background: #fff; }
+.kc-home-theme .kc-announcement { background: #f1edf8; border-color: #e3dbef; }
+.kc-home-theme .kc-section-heading h2 { font-weight: 600; }
+.kc-home-theme .kc-section-heading h2 svg,
+.kc-home-theme .kc-progress-stats svg { color: #6f5183; }
+.kc-home-theme .kc-progress-ring > div { background: #fff; }
+.kc-home-theme .kc-progress-ring strong { color: #111113; font-family: var(--font-heading); }
+.kc-home-theme .kc-progress-ring span,
+.kc-home-theme .kc-course-status,
+.kc-home-theme .kc-course-progress,
+.kc-home-theme .kc-muted { color: #333333; }  
+.kc-home-theme .kc-news-icon { background: #f1edf8; border-color: #e3dbef; color: #4e3862; }
+.kc-home-theme .kc-news-item { border-color: #e3e4eb; }
+.kc-home-theme .kc-news-copy strong,
+.kc-home-theme .kc-course-title strong { color: #111113; }
+.kc-home-theme .kc-news-copy small,
+.kc-home-theme .kc-news-copy > span { color: #333333; }
+.kc-home-theme .kc-course-row { border-color: #e3e4eb; }
+.kc-home-theme .kc-course-progress progress { accent-color: #6f5183; }
+.kc-home-theme .kc-text-action { color: #4e3862; }
+.kc-home-theme .kc-text-action:hover { color: #18344d; text-decoration: underline; }
+.kc-home-theme .kc-course-row .btn-koruna-outline {
+  background: #18344d;
+  border: 1px solid #18344d;
+  border-radius: 9px;
+  color: #fff;
+  font-weight: 600;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.kc-home-theme .kc-course-row .btn-koruna-outline:hover { background: #10283d; border-color: #10283d; color: #fff; }
+.kc-home-theme .kc-training-dashboard button:focus-visible,
+.kc-home-theme .kc-training-dashboard a:focus-visible,
+.kc-home-theme .koruna-sidebar button:focus-visible { outline: 3px solid #6f5183; outline-offset: 3px; }
+.kc-home-theme .kc-announcement-dialog { background: #fff; color: #111113; border-color: #e3e4eb; }
+
+/* Decorative waves stay behind navigation and announcement content. */
+.kc-employee-theme .koruna-sidebar {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 180' preserveAspectRatio='none'%3E%3Cpath fill='%23264f70' fill-opacity='.52' d='M0 105C64 53 111 149 240 75V180H0Z'/%3E%3Cpath fill='%23345f80' fill-opacity='.46' d='M0 145C73 91 143 178 240 109V180H0Z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: bottom;
+  background-size: 100% 180px;
+}
+.kc-employee-theme .kc-announcement {
+  color: #fff;
+  background-color: #18344d;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 160' preserveAspectRatio='none'%3E%3Cpath fill='%23264f70' fill-opacity='.56' d='M0 135C150 58 250 174 500 62V160H0Z'/%3E%3Cpath fill='%23345f80' fill-opacity='.4' d='M0 157C155 98 310 185 500 105V160H0Z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: bottom;
+  background-size: 100% 100%;
+  border-color: #18344d;
+}
+.kc-employee-theme .kc-announcement > .kc-section-heading h2,
+.kc-employee-theme .kc-announcement > .kc-section-heading h2 svg,
+.kc-employee-theme .kc-announcement > strong,
+.kc-employee-theme .kc-announcement > p,
+.kc-employee-theme .kc-announcement > .kc-announcement-actions .kc-text-action { color: #fff; }
+.kc-employee-theme .kc-announcement > .kc-announcement-actions .kc-text-action:hover { color: #fff; text-decoration: underline; }
+.kc-employee-theme .kc-announcement > strong { font-size: 1.5rem; line-height: 1.35; }
+.kc-employee-theme .kc-announcement-dialog { background: #fff; color: #111113; }
+.kc-employee-theme .tr-page > .lp-heading {
+  color: #fff;
+  background-color: #18344d;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 160' preserveAspectRatio='none'%3E%3Cpath fill='%23264f70' fill-opacity='.56' d='M0 135C150 58 250 174 500 62V160H0Z'/%3E%3Cpath fill='%23345f80' fill-opacity='.4' d='M0 157C155 98 310 185 500 105V160H0Z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: bottom;
+  background-size: 100% 100%;
+  border: 1px solid #18344d;
+  border-radius: 16px;
+}
+.kc-employee-theme .tr-page > .lp-heading h1,
+.kc-employee-theme .tr-page > .lp-heading p,
+.kc-employee-theme .tr-page > .lp-heading .lp-eyebrow,
+.kc-employee-theme .tr-page > .lp-heading > svg { color: #fff; }
+
+/* Shared KC Training accents, scoped away from KA and management screens. */
+.kc-training-theme {
+  --kc-training-accent: #18344d;
+  --kc-training-accent-dark: #10283d;
+  --kc-training-accent-light: #42799f;
+  --kc-training-accent-soft: #bcdcf0;
+  --kc-training-tint: #eef6fb;
+  --kc-training-tint-hover: #dcecf6;
+  --kc-training-track: #d6e7f0;
+  --koruna-primary: #18344d;
+  --koruna-primary-hover: #10283d;
+  --koruna-primary-light: #eef6fb;
+  --udemy-purple: #18344d;
+  --udemy-purple-hover: #10283d;
+  --udemy-purple-light: #eef6fb;
+}
+.kc-training-theme .kh-view-pill { color: #18344d; background: #eef6fb; border-color: #cbdfea; }
+.kc-training-theme .kh-view-pill:hover,
+.kc-training-theme .kh-notif-item-unread,
+.kc-training-theme .kh-notif-item-unread:hover { background: #e4f1f8; }
+.kc-training-theme .kh-search-input:focus { border-color: #42799f; box-shadow: 0 0 0 3px rgba(66,121,159,.16); }
+.kc-training-theme .kh-profile-trigger:hover .kh-avatar-sm { box-shadow: 0 0 0 3px rgba(66,121,159,.2); }
+.kc-training-theme .kh-profile-meta-row span { color: #18344d; background: #eef6fb; }
+
+.kc-training-theme .lp-workspace { --lp-brand: #18344d; }
+.kc-training-theme .lp-feature { background: #18344d; }
+.kc-training-theme .lp-feature .lp-eyebrow,
+.kc-training-theme .lp-feature p { color: #d7e9f4; }
+.kc-training-theme .lp-feature-icon,
+.kc-training-theme .lp-feature-art { color: #bcdcf0; }
+.kc-training-theme .lp-feature-action { color: #18344d; }
+.kc-training-theme .lp-feature-action:hover { background: #eef6fb; }
+.kc-training-theme .lp-stat-icon:not(.green):not(.amber),
+.kc-training-theme .lp-path-icon,
+.kc-training-theme .lp-step-number,
+.kc-training-theme .lp-tabs button.active span,
+.kc-training-theme .skill-card-icon { background: #e7f2f9; color: #18344d; }
+.kc-training-theme .lp-badge:not(.published):not(.archived):not(.draft) { background: #e7f2f9; color: #18344d; }
+.kc-training-theme .lp-roadmap-card:hover { border-color: #8bb2ca; }
+.kc-training-theme .lp-learner .lp-roadmap-card.selected { background: #f7fbfe; }
+.kc-training-theme .lp-learner .lp-course-step.complete .lp-step-number { background: #e5f5ed; color: #16804b; }
+
+.kc-training-theme .skills-banner { background: #18344d; }
+.kc-training-theme .skills-dashboard .skills-banner p { color: #d7e9f4; }
+.kc-training-theme .skills-dashboard .skills-summary .lp-stat-icon,
+.kc-training-theme .skills-list-row--learning .skills-list-icon,
+.kc-training-theme .skills-status--learning { background: #e7f2f9; color: #18344d; }
+.kc-training-theme .skills-chart-track > span { background: #42799f; }
+.kc-training-theme .skills-list-row--completed .skills-chart-track > span { background: #38936d; }
+.kc-training-theme .skills-list-action .lp-button { border-color: #cbdfea; color: #18344d; }
+.kc-training-theme .skills-list-row--learning .skills-list-action .lp-button { background: #18344d; border-color: #18344d; color: #fff; }
+.kc-training-theme .skills-intro { background: #eef6fb; border-color: #d7e6f0; }
+.kc-training-theme .skills-intro:after { border-color: #d5e9f7; }
+.kc-training-theme .skills-intro .lp-eyebrow,
+.kc-training-theme .skills-intro p,
+.kc-training-theme .skills-intro-note { color: #35536a; }
+
+.kc-training-theme .mc-heading .lp-eyebrow,
+.kc-training-theme .mc-goal-summary .lp-eyebrow,
+.kc-training-theme .mc-actions .lp-eyebrow,
+.kc-training-theme .mc-snapshot > div:first-child svg,
+.kc-training-theme .cp-role-counts > span:first-child { color: #18344d; }
+.kc-training-theme .mc-icon,
+.kc-training-theme .mc-stage-number,
+.kc-training-theme .mc-journey-steps span { color: #18344d; background: #e7f2f9; border-color: #d7e6f0; }
+.kc-training-theme .mc-stage.complete .mc-stage-number { color: #39805a; background: #eaf5ee; }
+.kc-training-theme .mc-goal-summary,
+.kc-training-theme .mc-page .cp-promotion { background: #f2f8fc; border-color: #d7e6f0; }
+.kc-training-theme .mc-journey-steps { border-color: #d7e6f0; }
+.kc-training-theme .mc-page .lp-button { border-color: #cbdfea; color: #18344d; }
+.kc-training-theme .mc-page .lp-button.primary { color: #fff; }
+.kc-training-theme .mc-search:focus-within { outline-color: #42799f; }
+.kc-training-theme .mc-page progress { accent-color: #18344d; }
+.kc-training-theme .mc-page .mc-stage.current { border-left-color: #18344d; }
+.kc-training-theme .mc-page .cp-role-icon { background: #e7f2f9; }
+
+.kc-training-theme .tr-stats strong,
+.kc-training-theme .tr-team-members li::marker,
+.kc-training-theme .tr-team-members summary::after { color: #18344d; }
+.kc-training-theme .tr-submission { border-left-color: #18344d; }
+.kc-training-theme .tr-page select:focus-visible,
+.kc-training-theme .tr-filter-chips button:focus-visible { outline-color: #42799f; }
+.kc-training-theme .tr-filter-chips button.selected { color: #18344d; border-color: #42799f; background: #eef6fb; }
+.kc-training-theme .cp-readiness-label > strong:last-child { color: #18344d; }
+.kc-training-theme .mc-page .cp-role-icon { color: #18344d; }
+
+.kc-training-theme .mc-page { --lp-muted: #64748b; --lp-line: #d7e6f0; color: #182d42; }
+.kc-training-theme .mc-heading-label,
+.kc-training-theme .mc-goal-summary p,
+.kc-training-theme .mc-journey-steps li,
+.kc-training-theme .mc-path-type,
+.kc-training-theme .mc-page .mc-footnote { color: #526b80; }
+
+.kc-training-theme .knowledge-hub-hero { background: #18344d; box-shadow: 0 10px 24px rgba(24, 52, 77, .18); }
+.kc-training-theme .knowledge-hub-hero-meta span { background: rgba(10, 30, 53, .3); }
+.kc-training-theme .knowledge-hub-hero-visual { background: #dcecf6; }
+.kc-training-theme .knowledge-hub-hero-visual::after { background: linear-gradient(180deg, transparent 42%, rgba(10, 30, 53, .4) 100%); }
+.kc-training-theme .knowledge-hub-hero-badge { background: rgba(10, 30, 53, .65); }
+.kc-training-theme .knowledge-hub-search:focus-within { box-shadow: 0 0 0 3px rgba(66, 121, 159, .16); }
+.kc-training-theme .knowledge-hub-summary > span,
+.kc-training-theme .knowledge-hub-card-policies .knowledge-hub-card-icon,
+.kc-training-theme .knowledge-hub-save-button:hover,
+.kc-training-theme .knowledge-hub-save-button:focus-visible,
+.kc-training-theme .knowledge-hub-save-button[aria-pressed='true'] { background: #eef6fb; color: #18344d; }
+.kc-training-theme .knowledge-hub-card:hover,
+.kc-training-theme .knowledge-hub-custom-card:hover,
+.kc-training-theme .knowledge-hub-custom-card:focus-visible,
+.kc-training-theme .knowledge-hub-modal { border-color: #bcdcf0; }
+.kc-training-theme .knowledge-hub-modal-content { background: #f2f8fc; }
+
+.kc-management-theme .feedback-reports-list .btn-catalogue-action-outline { color: #18344d; border-color: #bcdcf0; background: #eef6fb; }
+.kc-management-theme .feedback-reports-list .btn-catalogue-action-outline:hover { background: #dcecf6; }
+.kc-management-theme .feedback-reports-list .koruna-catalogue-badge:first-child { background: #eef6fb !important; color: #18344d !important; }
+.kc-management-theme .feedback-report-print-area .as-card [style*="background: rgb(243, 232, 255)"],
+.kc-management-theme .feedback-report-print-area .as-card [style*="background: rgb(250, 245, 255)"] { background: #eef6fb !important; }
+.kc-management-theme .feedback-report-print-area .as-card [style*="color: rgb(109, 40, 217)"] { color: #18344d !important; }
+.kc-management-theme .feedback-report-print-area .as-card [style*="border-left: 4px solid"] { border-color: #bcdcf0 !important; border-left-color: #42799f !important; }
+
+.kc-training-theme .mp-hero { background: #eef6fb; border-color: #d7e6f0; }
+.kc-training-theme .mp-eyebrow,
+.kc-training-theme .mp-stats svg,
+.kc-training-theme .mp-chart-heading i.mp-chart-legend-active { color: #18344d; }
+.kc-training-theme .mp-primary { background: #18344d; border-color: #18344d; color: #fff; }
+.kc-training-theme .mp-primary:hover { background: #10283d; }
+.kc-training-theme .mp-secondary { border-color: #cbdfea; color: #18344d; }
+.kc-training-theme .mp-secondary:hover { background: #eef6fb; }
+.kc-training-theme .mp-ring > div { background: #f2f8fc; }
+.kc-training-theme .mp-chart-bar:not(.complete) { background: linear-gradient(0deg, #18344d, #42799f); }
+.kc-training-theme .mp-chart-heading i.mp-chart-legend-active { background: #18344d; }
+.kc-training-theme .mp-next { border-left-color: #18344d; border-color: #cbdfea #cbdfea #cbdfea #18344d; }
+.kc-training-theme .mp-next-icon,
+.kc-training-theme .mp-course-icon,
+.kc-training-theme .mp-badge.active,
+.kc-training-theme .mp-tabs button[aria-pressed='true'] { background: #e7f2f9; color: #18344d; }
+.kc-training-theme .mp-track-line progress::-webkit-progress-value { background: #18344d; }
+.kc-training-theme .mp-track-line progress::-moz-progress-bar { background: #18344d; }
+.kc-training-theme .mp-page button:focus-visible,
+.kc-training-theme .mp-page input:focus-visible,
+.kc-training-theme .mp-page select:focus-visible { outline-color: #42799f; }
+
+/* KC admin and trainer suites use the same palette without changing KA. */
+.kc-management-theme .as-root {
+  --brand: #18344d;
+  --brand-dark: #10283d;
+  --brand-tint: #eef6fb;
+  --bg: #f8f5fb;
+  --font-heading: 'Poppins', 'Inter', system-ui, sans-serif;
+}
+.kc-management-theme .as-root h1,
+.kc-management-theme .as-root h2,
+.kc-management-theme .as-root h3 { font-family: var(--font-heading); }
+.kc-management-theme .admin-sidebar-group-label { color: #c7d2df; }
+.kc-management-theme .admin-sidebar-item.koruna-sidebar-item:focus-visible { outline-color: #bcdcf0; }
+.kc-management-theme .admin-sidebar-group + .admin-sidebar-group { border-color: rgba(255,255,255,.12); }
+.kc-management-theme .ao {
+  --ao-accent: #18344d;
+  --ao-accent-deep: #10283d;
+  --ao-accent-soft: #eef6fb;
+}
+.kc-management-theme .ao-panel,
+.kc-management-theme .lpa-heading,
+.kc-management-theme .cpa-heading {
+  background-color: #18344d;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 160' preserveAspectRatio='none'%3E%3Cpath fill='%23264f70' fill-opacity='.56' d='M0 135C150 58 250 174 500 62V160H0Z'/%3E%3Cpath fill='%23345f80' fill-opacity='.4' d='M0 157C155 98 310 185 500 105V160H0Z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: bottom;
+  background-size: 100% 100%;
+  color: #fff;
+}
+.kc-management-theme .lpa-heading,
+.kc-management-theme .cpa-heading { border-radius: 16px; padding: 24px; }
+.kc-management-theme .lpa-heading h1,
+.kc-management-theme .lpa-heading p,
+.kc-management-theme .lpa-heading .lp-eyebrow,
+.kc-management-theme .cpa-heading h1,
+.kc-management-theme .cpa-heading p,
+.kc-management-theme .cpa-heading .cpa-eyebrow { color: #fff; }
+.kc-management-theme .lpa-heading > .lp-button.primary,
+.kc-management-theme .cpa-heading > .lp-button.primary { background: #fff; border-color: #fff; color: #18344d; }
+.kc-management-theme .cpa-stat-icon:not(.green):not(.amber):not(.blue),
+.kc-management-theme .cpa-path-icon { color: #18344d; background: #e7f2f9; }
+.kc-management-theme .cpa-tabs button.active span { background: #e7f2f9; }
+.kc-management-theme .cpa-guidance { background: #f2f8fc; border-color: #d7e6f0; }
+.kc-management-theme .cc { --p: #18344d; --p-dark: #10283d; --ps: #eef6fb; }
+.kc-management-theme .cc-btn.publish,
+.kc-management-theme .cc-publish-sticky { background: #18344d !important; border-color: #18344d !important; color: #fff; }
+.kc-management-theme .cc-btn.publish:hover:not(:disabled),
+.kc-management-theme .cc-publish-sticky:hover:not(:disabled) { background: #10283d !important; border-color: #10283d !important; }
+.kc-management-theme .cc-publish-icon { color: #18344d; background: #eef6fb; }
+.kc-management-theme .cc-tip { background: #f2f8fc; border-color: #d7e6f0; }
+.kc-management-theme .cc-tips-card { border-color: #d7e6f0; }
+.kc-management-theme .ah { --ah-accent: #18344d; --ah-accent-soft: #eef6fb; }
+.kc-management-theme .ah-field:focus,
+.kc-management-theme .ah-select:focus,
+.kc-management-theme .as-input:focus,
+.kc-management-theme .as-select:focus { box-shadow: 0 0 0 3px rgba(66,121,159,.16); }
+.kc-management-theme .lpa-stat-icon:not(.green):not(.amber):not(.blue),
+.kc-management-theme .lpa-path-icon,
+.kc-management-theme .lpa-tabs button.active span { background: #e7f2f9; color: #18344d; }
+.kc-management-theme .lpa-path-card:hover { border-color: #8bb2ca; }
+.kc-management-theme .ud-filter-button span,
+.kc-management-theme .ud-filter-actions .ud-filter-done { background: #18344d; border-color: #18344d; color: #fff; }
+.kc-management-theme .ud-filter-chips button.selected { border-color: #42799f; background: #eef6fb; color: #18344d; }
+.kc-management-theme .ud-filter-close:focus-visible,
+.kc-management-theme .ud-filter-chips button:focus-visible { outline-color: #42799f; }
+
+/* KC profile page. */
+.kc-employee-theme .pf-page { color: #111113; }
+.kc-employee-theme .pf-heading h1,
+.kc-employee-theme .pf-page h2,
+.kc-employee-theme .pf-page h3 { font-family: 'Poppins', 'Inter', system-ui, sans-serif; }
+.kc-employee-theme .pf-heading p,
+.kc-employee-theme .pf-card p,
+.kc-employee-theme .pf-link small,
+.kc-employee-theme .pf-page label small,
+.kc-employee-theme .pf-form-footer > span { color: #536575; }
+.kc-employee-theme .pf-card p.pf-alert { color: #a32f43; }
+.kc-employee-theme .pf-card p.pf-notice { color: #2b7549; }
+.kc-employee-theme .pf-eyebrow,
+.kc-employee-theme .pf-page label > span,
+.kc-employee-theme .pf-link { color: #18344d; }
+.kc-employee-theme .pf-banner {
+  background-color: #18344d;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 500 160' preserveAspectRatio='none'%3E%3Cpath fill='%23264f70' fill-opacity='.56' d='M0 135C150 58 250 174 500 62V160H0Z'/%3E%3Cpath fill='%23345f80' fill-opacity='.4' d='M0 157C155 98 310 185 500 105V160H0Z'/%3E%3C/svg%3E");
+  background-size: 100% 100%;
+  background-position: bottom;
+  background-repeat: no-repeat;
+  border-color: #18344d;
+  color: #fff;
+}
+.kc-employee-theme .pf-banner .pf-eyebrow,
+.kc-employee-theme .pf-banner h2,
+.kc-employee-theme .pf-banner p { color: #fff; }
+.kc-employee-theme .pf-avatar { background: #42799f; color: #fff; box-shadow: 0 5px 16px rgba(16,40,61,.15); }
+.kc-employee-theme .pf-role { background: #fff; border-color: #d7e6f0; color: #18344d; }
+.kc-employee-theme .pf-card { border-color: #e3e4eb; }
+.kc-employee-theme .pf-icon { background: #e7f2f9; color: #18344d; }
+.kc-employee-theme .pf-page input { border-color: #d7e1e9; color: #182f43; }
+.kc-employee-theme .pf-page input::placeholder { color: #687b89; }
+.kc-employee-theme .pf-readonly { background: #f5f8fa; border-color: #e2e9ee; color: #687b89; }
+.kc-employee-theme .pf-readonly input { color: #536575; }
+.kc-employee-theme .pf-primary { background: #18344d; border-color: #18344d; color: #fff; }
+.kc-employee-theme .pf-secondary { border-color: #cbdfea; color: #18344d; }
+.kc-employee-theme .pf-page button:focus-visible,
+.kc-employee-theme .pf-page input:focus-visible { outline-color: #42799f; }
+.kc-employee-theme .pf-link { border-color: #e3e4eb; }
+.kc-employee-theme .pf-link strong { color: #111113; }
+.kc-employee-theme .pf-help { background: #eef6fb; border-color: #d7e6f0; color: #18344d; }
+.kc-employee-theme .pf-help h3 { color: #18344d; }
+.kc-employee-theme .pf-help p { color: #536575; }

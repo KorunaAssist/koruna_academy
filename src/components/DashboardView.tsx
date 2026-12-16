@@ -32,6 +32,7 @@ import { KorunaAcademyDashboard } from './koruna/KorunaAcademyDashboard';
 import { KcMyLearning } from './koruna/KcMyLearning';
 import { KcAiToolkit } from './koruna/KcAiToolkit';
 import { AiNewsPage } from './koruna/AiNews';
+import './koruna/kcHomeTheme.css';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { KnowledgeHubView } from './koruna/KnowledgeHubView';
 import { can, canAccessAdminTab, canManageCourse, safeTab } from '../services/authorization';
@@ -125,7 +126,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
-  const [isLoadingAcademy, setIsLoadingAcademy] = useState(false);
+  const [platformDataLoading, setPlatformDataLoading] = useState(true);
   const [completedCourseModal, setCompletedCourseModal] = useState<{ title: string } | null>(null);
   const [pendingSurvey,setPendingSurvey] = useState<{ course: Course; survey: CourseSurvey; required: boolean } | null>(null);
   const [surveyAnswers,setSurveyAnswers] = useState<Record<string,string | number>>({});
@@ -141,31 +142,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const notificationsMenuRef = useRef<HTMLDivElement>(null);
 
   const handleTabChange = (tab: any) => {
-    const academyTabs = [
-      'catalog',
-      'catalog_courses',
-      'my_courses',
-      'ai_toolkit',
-      'ai_tools',
-      'ai_news',
-      'learning_path',
-      'progress',
-      'certificates',
-      'skills',
-      'career_path'
-    ];
-    const isAcademyTab = academyTabs.includes(tab);
-    const isCurrentAcademy = academyTabs.includes(activeTab);
-
-    if (tab === 'catalog' || (isAcademyTab && !isCurrentAcademy)) {
-      setIsLoadingAcademy(true);
-      onTabChange(tab);
-      setTimeout(() => {
-        setIsLoadingAcademy(false);
-      }, 1200);
-    } else {
-      onTabChange(tab);
-    }
+    onTabChange(tab);
   };
 
   // Active Studying state
@@ -280,6 +257,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       setSettings(loadedSettings);
       setPermissions(loadedPerms);
       setNotifications(loadedNotifs);
+      setPlatformDataLoading(false);
 
       try {
         const savedCourseId = localStorage.getItem('koruna_studying_course_id');
@@ -301,6 +279,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       );
       setTeamProgress(teamProgMap);
     } catch (error) {
+      setPlatformDataLoading(false);
       setCourses([]);
       setUsers([]);
       setTeamProgress({});
@@ -1065,7 +1044,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const isImmersivePlayer = !!(studyingCourse && activeLessonIdx >= 0);
 
   return (
-    <div className="koruna-dashboard-layout">
+    <div className={`koruna-dashboard-layout${userSession.organizationCode === 'KC' ? ' kc-employee-theme kc-training-theme' : ''}${userSession.organizationCode === 'KC' && activeTab === 'admin_suite' ? ' kc-management-theme' : ''}${userSession.organizationCode === 'KC' && activeTab === 'catalog' && !studyingCourse ? ' kc-home-theme' : ''}`}>
       {/* Dynamic Alert Banner/Toast */}
       {toastMessage && (
         <div style={{ position: 'fixed', top: '20px', right: '20px', background: 'var(--koruna-dark-bg)', color: '#ffffff', borderLeft: '4px solid var(--koruna-primary)', padding: '1rem 1.5rem', borderRadius: '8px', zIndex: 10000, display: 'flex', alignItems: 'center', gap: '0.75rem', boxShadow: 'var(--shadow-lg)', fontWeight: 600, animation: 'fadeIn 0.2s ease' }}>
@@ -1074,7 +1053,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       )}
 
-      {isQuizSubmitting && <LoadingModal variant="modal" message="Submitting quiz and checking course feedback…"/>}
+      {isQuizSubmitting && <LoadingModal organizationCode={userSession.organizationCode} variant="modal" message="Submitting quiz and checking course feedback…"/>}
       {quizFeedbackCourse && quizFeedbackError && !pendingSurvey && <div className="koruna-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="quiz-feedback-error-title" style={{zIndex:10001}}><div className="koruna-modal-content" style={{maxWidth:480,padding:'2rem',borderRadius:16}}><h2 id="quiz-feedback-error-title">Unable to load course feedback</h2><p role="alert" style={{margin:'1rem 0',color:'#b42318'}}>{quizFeedbackError}</p><p style={{marginBottom:'1rem'}}>Your quiz result was saved. Please retry the feedback check.</p><button type="button" className="btn-koruna-solid" disabled={isQuizSubmitting} onClick={() => void retryQuizFeedback()}>Retry</button></div></div>}
       {pendingSurvey && (
         <div className="koruna-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="course-survey-title" style={{zIndex:10001}}>
@@ -1303,7 +1282,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {activeTab === 'my_courses' && userSession.organizationCode === 'KC' && <KcMyLearning userSession={userSession} courses={learnerCourses} users={users} userProgress={userProgress} onStartStudy={handleStartStudy} onTabChange={handleTabChange} searchQuery={searchQuery} setSearchQuery={setSearchQuery} />}
             {(activeTab === 'ai_toolkit' || activeTab === 'ai_tools') && userSession.organizationCode === 'KC' && <KcAiToolkit view={activeTab === 'ai_tools' ? 'tools' : 'home'} searchQuery={searchQuery} setSearchQuery={setSearchQuery} onTabChange={handleTabChange}/>}
             {activeTab === 'ai_news' && userSession.organizationCode === 'KC' && <AiNewsPage searchQuery={searchQuery} onBack={() => handleTabChange('catalog')}/>}
-            {(activeTab === 'catalog' || (activeTab === 'my_courses' && userSession.organizationCode !== 'KC')) && (
+            {(activeTab === 'catalog' || (activeTab === 'my_courses' && userSession.organizationCode !== 'KC')) && platformDataLoading && (
+              <p role="status" style={{ padding: '2rem' }}>Loading your learning dashboard...</p>
+            )}
+            {(activeTab === 'catalog' || (activeTab === 'my_courses' && userSession.organizationCode !== 'KC')) && !platformDataLoading && (
               <KorunaAcademyDashboard
                 key={activeTab}
                 view={activeTab === 'my_courses' ? 'my_courses' : 'dashboard'}
@@ -1395,12 +1377,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           onClick={() => setSelectedCatalogueLob(lob)}
                           style={{
                             position: 'relative', display: 'inline-flex', alignItems: 'center', gap: '0.45rem', minWidth: '98px', padding: '0.68rem 0.9rem', borderRadius: '4px 10px 10px 10px',
-                            border: selected ? '1px solid #b12b67' : '1px solid #cbd5e1', background: selected ? '#fce7f3' : '#f8fafc',
+                            border: selected ? '1px solid var(--kc-training-accent, #b12b67)' : '1px solid #cbd5e1', background: selected ? 'var(--kc-training-tint, #fce7f3)' : '#f8fafc',
                             color: selected ? '#8f174c' : '#475569', fontWeight: 750, fontSize: '0.82rem', cursor: 'pointer', boxShadow: selected ? '0 5px 12px rgba(163, 21, 85, 0.16)' : '0 1px 2px rgba(15, 23, 42, 0.05)',
                             transition: 'transform 0.15s ease, box-shadow 0.15s ease'
                           }}
                         >
-                          <span aria-hidden="true" style={{ position: 'absolute', left: '-1px', top: '-7px', width: '38px', height: '9px', borderRadius: '7px 7px 0 0', border: selected ? '1px solid #b12b67' : '1px solid #cbd5e1', borderBottom: 0, background: selected ? '#fce7f3' : '#f8fafc' }} />
+                          <span aria-hidden="true" style={{ position: 'absolute', left: '-1px', top: '-7px', width: '38px', height: '9px', borderRadius: '7px 7px 0 0', border: selected ? '1px solid var(--kc-training-accent, #b12b67)' : '1px solid #cbd5e1', borderBottom: 0, background: selected ? 'var(--kc-training-tint, #fce7f3)' : '#f8fafc' }} />
                           <Folder size={16} fill={selected ? '#f9a8d4' : '#e2e8f0'} strokeWidth={2.25} />
                           <span>{lob}</span> <span style={{ opacity: 0.7, fontSize: '0.75rem' }}>({count})</span>
                         </button>
@@ -1408,8 +1390,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     })}
                   </div>
                   <div aria-label="Catalogue display style" style={{ display: 'inline-flex', padding: '3px', border: '1px solid #e2e8f0', borderRadius: '8px', background: '#fff' }}>
-                    <button type="button" aria-label="Grid view" aria-pressed={catalogueView === 'grid'} onClick={() => setCatalogueView('grid')} style={{ width: '34px', height: '32px', border: 0, borderRadius: '5px', display: 'grid', placeItems: 'center', cursor: 'pointer', background: catalogueView === 'grid' ? '#fdf2f8' : 'transparent', color: catalogueView === 'grid' ? '#a31555' : '#64748b' }}><Grid2X2 size={17} /></button>
-                    <button type="button" aria-label="List view" aria-pressed={catalogueView === 'list'} onClick={() => setCatalogueView('list')} style={{ width: '34px', height: '32px', border: 0, borderRadius: '5px', display: 'grid', placeItems: 'center', cursor: 'pointer', background: catalogueView === 'list' ? '#fdf2f8' : 'transparent', color: catalogueView === 'list' ? '#a31555' : '#64748b' }}><List size={18} /></button>
+                    <button type="button" aria-label="Grid view" aria-pressed={catalogueView === 'grid'} onClick={() => setCatalogueView('grid')} style={{ width: '34px', height: '32px', border: 0, borderRadius: '5px', display: 'grid', placeItems: 'center', cursor: 'pointer', background: catalogueView === 'grid' ? 'var(--kc-training-tint, #fdf2f8)' : 'transparent', color: catalogueView === 'grid' ? 'var(--kc-training-accent, #a31555)' : '#64748b' }}><Grid2X2 size={17} /></button>
+                    <button type="button" aria-label="List view" aria-pressed={catalogueView === 'list'} onClick={() => setCatalogueView('list')} style={{ width: '34px', height: '32px', border: 0, borderRadius: '5px', display: 'grid', placeItems: 'center', cursor: 'pointer', background: catalogueView === 'list' ? 'var(--kc-training-tint, #fdf2f8)' : 'transparent', color: catalogueView === 'list' ? 'var(--kc-training-accent, #a31555)' : '#64748b' }}><List size={18} /></button>
                   </div>
                 </div>
 
@@ -1427,13 +1409,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         const progress = prog?.progressPercent ?? 0;
                         return (
                           <article key={c.id} style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '1rem 1.25rem', border: '1px solid #e2e8f0', borderRadius: '12px', background: '#ffffff', flexWrap: 'wrap' }}>
-                            <div style={{ width: '38px', height: '38px', borderRadius: '9px', display: 'grid', placeItems: 'center', background: '#fdf2f8', color: '#a31555', flexShrink: 0 }} title={getCourseLob(c)}><Folder size={18} /></div>
+                            <div style={{ width: '38px', height: '38px', borderRadius: '9px', display: 'grid', placeItems: 'center', background: 'var(--kc-training-tint, #fdf2f8)', color: 'var(--kc-training-accent, #a31555)', flexShrink: 0 }} title={getCourseLob(c)}><Folder size={18} /></div>
                             <div style={{ flex: '1 1 240px', minWidth: 0 }}>
                               <h3 style={{ margin: 0, color: '#1e293b', fontSize: '0.98rem' }}>{c.title}</h3>
                               <div style={{ marginTop: '0.28rem', color: '#64748b', fontSize: '0.8rem' }}>{c.code} · {c.category} · {c.level}</div>
                             </div>
                             <div style={{ flex: '0 1 150px', minWidth: '130px' }} aria-label={`${progress}% complete`}>
-                              <div style={{ height: '6px', borderRadius: '999px', background: '#e2e8f0', overflow: 'hidden' }}><div style={{ height: '100%', width: `${progress}%`, background: progress === 100 ? '#16a34a' : '#a31555' }} /></div>
+                              <div style={{ height: '6px', borderRadius: '999px', background: '#e2e8f0', overflow: 'hidden' }}><div style={{ height: '100%', width: `${progress}%`, background: progress === 100 ? '#16a34a' : 'var(--kc-training-accent, #a31555)' }} /></div>
                               <div style={{ marginTop: '0.3rem', color: '#64748b', fontSize: '0.75rem', fontWeight: 600 }}>{progress}% complete</div>
                             </div>
                             <button type="button" className={progress > 0 && progress < 100 ? 'btn-catalogue-action-solid' : 'btn-catalogue-action-outline'} style={{ minWidth: '100px', opacity: canStart ? 1 : 0.55 }} disabled={!canStart} onClick={() => handleStartStudy(c)}>{!canStart ? 'Unavailable' : progress === 100 ? 'Review' : progress > 0 ? 'Continue' : 'Start'}</button>
@@ -1643,16 +1625,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* ACADEMY LOADING SCREEN MODAL */}
       {openingCourseTitle !== null && (
-        <LoadingModal variant="modal" message={`Opening ${openingCourseTitle}...`} />
-      )}
-
-      {isLoadingAcademy && (
-        <LoadingModal type="academy" />
+        <LoadingModal organizationCode={userSession.organizationCode} variant="modal" message={`Opening ${openingCourseTitle}...`} />
       )}
 
       {/* LOGOUT LOADING SCREEN MODAL */}
       {isSigningOut && (
-        <LoadingModal type="logout" />
+        <LoadingModal organizationCode={userSession.organizationCode} type="logout" />
       )}
     </div>
   );

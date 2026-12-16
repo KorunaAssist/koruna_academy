@@ -65,7 +65,7 @@ const defaultFormatNotificationTime = (dateStr: string) => {
 
 // Shared tokens so the header carries a consistent visual identity
 // on its own, independent of whatever global stylesheet is loaded.
-const brand = '#a31555';
+const brand = 'var(--kc-training-accent, #a31555)';
 
 export interface HeaderActionsProps {
   userSession: UserSessionData;
@@ -168,7 +168,7 @@ export const HeaderActions: React.FC<HeaderActionsProps> = ({
             <div className="kh-dropdown" style={{ right: 0, width: '185px', padding: '0.4rem', marginTop: '4px' }}>
               <button
                 className="kh-profile-item"
-                style={{ fontWeight: isWorkspace ? 700 : 500, color: isWorkspace ? '#a31555' : '#334155' }}
+                style={{ fontWeight: isWorkspace ? 700 : 500, color: isWorkspace ? 'var(--kc-training-accent, #a31555)' : '#334155' }}
                 onClick={() => {
                   onTabChange(workspaceTab);
                   if (workspaceTab==='admin_suite') setActiveInnerTab?.(userSession.role==='trainer' ? 'creator' : 'overview');
@@ -179,7 +179,7 @@ export const HeaderActions: React.FC<HeaderActionsProps> = ({
               </button>
               <button
                 className="kh-profile-item"
-                style={{ fontWeight: !isWorkspace ? 700 : 500, color: !isWorkspace ? '#a31555' : '#334155' }}
+                style={{ fontWeight: !isWorkspace ? 700 : 500, color: !isWorkspace ? 'var(--kc-training-accent, #a31555)' : '#334155' }}
                 onClick={() => {
                   onTabChange('dashboard');
                   setShowViewMenu(false);
