@@ -44,7 +44,7 @@ export function FeedbackReportsView({ userSession, courses }: { userSession:User
     </article>)}
   </section>;
 
-  return <section className="as-stack" aria-labelledby="feedback-reports-title">
+  return <section className="as-stack feedback-reports-list" aria-labelledby="feedback-reports-title">
     <header className="as-header"><div><h1 className="as-title" id="feedback-reports-title">Feedback Reports</h1><p className="as-subtitle">Review completion-survey results for your courses.</p></div><button className="as-btn as-btn--secondary" disabled={loading} onClick={() => setRevision(value => value + 1)}><RefreshCw size={15}/> Refresh</button></header>
     {loading ? <p role="status">Loading feedback reports…</p> : error ? <p role="alert">{error}</p> : !items.length ? <div className="as-empty"><MessageSquareText size={32}/><h3>No course surveys found</h3><p>Enable a completion feedback survey in a course to see its report here.</p></div> : <div className="as-course-grid">{items.map(item => <article className="koruna-catalogue-card google-classroom-card" key={item.course.id}>
       <CourseBannerHeader course={item.course} height="140px" borderRadius="12px 12px 0 0" className="koruna-catalogue-thumb-wrap"><span className="koruna-catalogue-level-badge">{item.course.level.toUpperCase()}</span></CourseBannerHeader>

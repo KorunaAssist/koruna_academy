@@ -46,8 +46,8 @@ export const getCourseBannerStyle = (course?: Partial<Course> | null) => {
 
   if (bg === '#fdf2f8' || bg.includes('a31555')) {
     return {
-      gradient: 'linear-gradient(135deg, #a31555 0%, #7a0f40 100%)',
-      accentColor: '#fbcfe8',
+      gradient: 'linear-gradient(135deg, var(--kc-training-accent, #a31555) 0%, var(--kc-training-accent-dark, #7a0f40) 100%)',
+      accentColor: 'var(--kc-training-accent-soft, #fbcfe8)',
       textColor: '#ffffff',
       chipBg: 'rgba(255, 255, 255, 0.2)',
       chipColor: '#ffffff'
@@ -263,7 +263,7 @@ export const CourseBannerHeader: React.FC<CourseBannerHeaderProps> = ({
           <span
             style={{
               background: '#ffffff',
-              color: '#a31555',
+              color: 'var(--kc-training-accent, #a31555)',
               padding: '2px 7px',
               borderRadius: '6px',
               fontSize: '0.68rem',
@@ -337,7 +337,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
 
         <div className="koruna-card-badges">
           {course.contentType === 'document' ? (
-            <span className="koruna-badge-pill" style={{ background: '#fdf2f8', color: '#a31555', border: '1px solid #fbcfe8' }}>Document</span>
+            <span className="koruna-badge-pill" style={{ background: 'var(--kc-training-tint, #fdf2f8)', color: 'var(--kc-training-accent, #a31555)', border: '1px solid var(--kc-training-accent-soft, #fbcfe8)' }}>Document</span>
           ) : (
             <span className="koruna-badge-pill koruna-badge-outline-primary">{course.level}</span>
           )}
@@ -439,7 +439,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
           </h4>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', color: '#64748b', marginBottom: '1rem' }}>
             {isDoc ? (
-              <span style={{ color: '#a31555', fontWeight: 600 }}>Policy / Acknowledgment</span>
+              <span style={{ color: 'var(--kc-training-accent, #a31555)', fontWeight: 600 }}>Policy / Acknowledgment</span>
             ) : (
               <>
                 <span>{course.lessons?.length || 0} Lessons</span>
@@ -470,7 +470,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
             {!isDoc && onFeedbackClick && (
               <button
                 type="button"
-                style={{ flex: 1, height: '36px', border: '1px solid #c4b5fd', borderRadius: '8px', background: '#faf5ff', color: '#6d28d9', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s ease' }}
+                style={{ flex: 1, height: '36px', border: '1px solid var(--kc-training-accent-soft, #c4b5fd)', borderRadius: '8px', background: 'var(--kc-training-tint, #faf5ff)', color: 'var(--kc-training-accent, #6d28d9)', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', transition: 'all 0.15s ease' }}
                 onClick={onFeedbackClick}
               >
                 View feedback
@@ -516,8 +516,8 @@ export const CourseCard: React.FC<CourseCardProps> = ({
       catBg = '#f3e8ff';
       catColor = '#7e22ce';
     } else if (cat.includes('operations')) {
-      catBg = '#fdf2f8';
-      catColor = '#aa1555';
+      catBg = 'var(--kc-training-tint, #fdf2f8)';
+      catColor = 'var(--kc-training-accent, #aa1555)';
     } else if (cat.includes('ai') || cat.includes('tech')) {
       catBg = '#e0f2fe';
       catColor = '#0369a1';
