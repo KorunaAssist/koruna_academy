@@ -1232,7 +1232,7 @@ export const ContentCreatorView: React.FC<ContentCreatorViewProps> = ({
           </div>
         </form>
       </dialog>
-      {isSaving && <LoadingModal variant="modal" message="Saving course and learner assignments. Please wait..." />}
+      {isSaving && <LoadingModal organizationCode={userSession?.organizationCode} variant="modal" message="Saving course and learner assignments. Please wait..." />}
 
       {videoModal && (
         <div className="cc-modal" onClick={() => setVideoModal(null)}>

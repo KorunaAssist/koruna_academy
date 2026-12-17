@@ -1063,7 +1063,7 @@ body {
 .koruna-logo-flip-inner { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .5s ease; }
 .koruna-logo-flip.is-flipped .koruna-logo-flip-inner { transform: rotateY(180deg); }
 .koruna-logo-face { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; backface-visibility: hidden; }
-.koruna-logo-back { transform: rotateY(180deg); }
+.koruna-logo-back { transform: rotateY(180deg); filter: brightness(0) invert(1); }
 .koruna-life-wordmark { display: block; width: 112px; max-width: 100%; height: auto; object-fit: contain; }
 @media (prefers-reduced-motion: reduce) { .koruna-logo-flip-inner { transition: none; } }
 
@@ -4203,6 +4203,15 @@ button.koruna-sidebar-item[aria-current="page"] {
   background: #af1f60;
   animation: loadingModalSlide 1.6s ease-in-out infinite;
 }
+
+.loading-modal-overlay--kc:not(.loading-modal-overlay--dialog) { background: #f7fafc; }
+.loading-modal-overlay--kc .loading-modal-emblem { background: #eaf2f8; }
+.loading-modal-overlay--kc .loading-modal-emblem img { object-fit: contain; }
+.loading-modal-overlay--kc .loading-modal-emblem::after { border-color: #d5e6f1; border-top-color: #18344d; border-right-color: #18344d; }
+.loading-modal-overlay--kc .loading-modal-title { color: #18344d; font-size: 1.15rem; margin-bottom: -1rem; }
+.loading-modal-overlay--kc .loading-text-label { color: #18344d; }
+.loading-modal-overlay--kc .loading-modal-track { background: #d5e6f1; }
+.loading-modal-overlay--kc .loading-modal-track span { background: #18344d; }
 
 @keyframes loadingModalOrbit {
   to { transform: rotate(360deg); }

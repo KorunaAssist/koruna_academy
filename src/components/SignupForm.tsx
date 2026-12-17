@@ -34,7 +34,6 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSignupSuccess, onNavig
   const department = '';
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [sendUpdates, setSendUpdates] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
@@ -186,20 +185,6 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSignupSuccess, onNavig
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
-        </div>
-
-        <div style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'flex-start', gap: '0.6rem', fontSize: '0.8rem', color: 'var(--koruna-text-secondary)' }}>
-          <input
-            type="checkbox"
-            id="send-updates"
-            className="koruna-login-checkbox"
-            checked={sendUpdates}
-            onChange={(e) => setSendUpdates(e.target.checked)}
-            style={{ marginTop: '2px' }}
-          />
-          <label htmlFor="send-updates" style={{ cursor: 'pointer', lineHeight: 1.4, fontWeight: 500 }}>
-            Send me special internal course recommendations and platform announcements.
-          </label>
         </div>
 
         <button type="submit" className="koruna-login-btn-primary" disabled={isLoading}>

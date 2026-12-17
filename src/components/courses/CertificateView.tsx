@@ -192,8 +192,8 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
           <span style={{
-            background: '#fce7f3',
-            color: '#be185d',
+            background: 'var(--kc-training-tint, #fce7f3)',
+            color: 'var(--kc-training-accent, #be185d)',
             fontSize: '0.75rem',
             fontWeight: 700,
             padding: '0.25rem 0.6rem',
@@ -232,7 +232,7 @@ export const CertificateView: React.FC<CertificateViewProps> = ({
       </div>
 
       {/* ── Certificate Card Container ── */}
-      <CertificateDocument trainerProfileId={course.createdBy} recipientName={recipientName} displayCourseTitle={displayCourseTitle} displayTrainerName={displayTrainerName} displayIssueDate={displayIssueDate} printable />
+      <CertificateDocument trainerProfileId={course.createdBy} recipientName={recipientName} displayCourseTitle={displayCourseTitle} displayTrainerName={displayTrainerName} displayIssueDate={displayIssueDate} organizationCode={userSession.organizationCode} certificateId={displayCertificateId} printable />
 
       {/* ── Bottom Action Buttons ── */}
       <div

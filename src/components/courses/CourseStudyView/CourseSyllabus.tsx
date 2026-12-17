@@ -69,7 +69,7 @@ export const CourseSyllabus: React.FC<CourseSyllabusProps> = ({
     return studyingCourse.lessons.findIndex(l => l.id === lessonId);
   };
 
-  const pinkThemeColor = '#a82c5d';
+  const pinkThemeColor = 'var(--kc-training-accent, #a82c5d)';
 
   return (
     <div style={{

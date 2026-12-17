@@ -114,7 +114,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
     return () => window.removeEventListener('message', handleMessage);
   }, [lesson?.id, isCompleted, recordLessonCompletion]);
 
-  const pinkThemeColor = '#a82c5d';
+  const pinkThemeColor = 'var(--kc-training-accent, #a82c5d)';
   const parsedVideo = parseVideoUrl(lesson.videoUrl);
 
   // Playback timer for iframe streams (Google Drive / external embeds)
@@ -428,7 +428,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
                   width: '8px',
                   height: '8px',
                   borderRadius: '50%',
-                  background: isCompleted ? '#10b981' : isPlaying ? '#ec4899' : '#94a3b8',
+                  background: isCompleted ? '#10b981' : isPlaying ? 'var(--kc-training-accent, #ec4899)' : '#94a3b8',
                   display: 'inline-block',
                   boxShadow: isPlaying ? '0 0 8px rgba(236, 72, 153, 0.7)' : 'none',
                   transition: 'all 0.3s ease'
@@ -459,7 +459,7 @@ export const LessonViewer: React.FC<LessonViewerProps> = ({
               <div
                 style={{
                   width: `${Math.min(100, Math.max(0, watchedProgress))}%`,
-                  background: isCompleted ? '#10b981' : `linear-gradient(90deg, ${pinkThemeColor} 0%, #d946ef 100%)`,
+                  background: isCompleted ? '#10b981' : `linear-gradient(90deg, ${pinkThemeColor} 0%, var(--kc-training-accent-light, #d946ef) 100%)`,
                   borderRadius: '9999px',
                   transition: 'width 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
                   height: '100%'

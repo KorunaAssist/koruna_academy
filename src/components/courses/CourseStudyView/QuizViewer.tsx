@@ -154,10 +154,10 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
         <div className="koruna-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="quiz-celebration-title">
           <div style={{ width: 'min(460px, calc(100vw - 2rem))', padding: '2rem', borderRadius: '20px', background: '#fff', textAlign: 'center', boxShadow: '0 24px 60px #0f172a3d' }}>
             <CompletionCelebration />
-            <h2 id="quiz-celebration-title" style={{ color: '#831843' }}>Congratulations!</h2>
+            <h2 id="quiz-celebration-title" style={{ color: 'var(--kc-training-accent-dark, #831843)' }}>Congratulations!</h2>
             <p style={{ color: '#475569', lineHeight: 1.6 }}>You passed the quiz for <strong>{studyingCourse.title}</strong> with a score of <strong>{quizScore}%</strong>. Great work!</p>
             <button type="button" className="btn-koruna-outline" onClick={() => setShowAnswers(true)} style={{ marginRight: '0.75rem' }}>Show answers</button>
-            <button type="button" autoFocus onClick={() => setCelebrationDismissed(true)} style={{ background: '#be185d', color: '#fff', padding: '0.85rem 1.5rem', border: 0, borderRadius: '10px', fontWeight: 700, cursor: 'pointer' }}>View certificate</button>
+            <button type="button" autoFocus onClick={() => setCelebrationDismissed(true)} style={{ background: 'var(--kc-training-accent, #be185d)', color: '#fff', padding: '0.85rem 1.5rem', border: 0, borderRadius: '10px', fontWeight: 700, cursor: 'pointer' }}>View certificate</button>
           </div>
         </div>
       );
@@ -426,8 +426,8 @@ export const QuizViewer: React.FC<QuizViewerProps> = ({
           gap: '0.5rem',
           fontSize: '0.9rem',
           fontWeight: 600,
-          color: timerUrgent ? '#dc2626' : '#9d174d',
-          background: timerUrgent ? '#fef2f2' : '#fce7f3',
+          color: timerUrgent ? '#dc2626' : 'var(--kc-training-accent, #9d174d)',
+          background: timerUrgent ? '#fef2f2' : 'var(--kc-training-tint, #fce7f3)',
           padding: '0.45rem 1.25rem',
           borderRadius: '9999px',
           transition: 'all 0.3s ease',

@@ -8,6 +8,7 @@ import { careerPathService,loadCareerManagerSupportingData,type CareerPath,type 
 import { emptyPathData } from '../../services/learningPaths';
 import '../courses/learningPaths.css';
 import '../career/careerPaths.css';
+import { courseCoversPathAudience } from '../../services/learningPathRules';
 
 const newStage = (): CareerStage => ({id:crypto.randomUUID(),title:'',description:'',course_ids:[],roadmap_version_ids:[],skills:[]});
 export function CareerPathsManager({userSession,courses}: {userSession: UserSessionData; courses: Course[]}) {
@@ -28,6 +29,7 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
   const [stages,setStages] = useState<CareerStage[]>([]);
   const [allDepartments,setAllDepartments] = useState(true);
   const [departmentIds,setDepartmentIds] = useState<string[]>([]);
+  const [audience,setAudience] = useState<'KA' | 'KC' | 'shared'>(userSession.organizationCode);
   const [selectionAll,setSelectionAll] = useState(true);
   const [selectionIds,setSelectionIds] = useState<string[]>([]);
   const visibilityDialog = useRef<HTMLDialogElement>(null);
@@ -66,6 +68,7 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
     }
     setId(copy ? undefined : path?.id);setName(path?.name || '');setDescription(path?.description || '');
     setAllDepartments(path?.all_departments !== false);setDepartmentIds(path ? source.visibility.filter(link => link.career_path_id===path.id).map(link => link.department_id) : []);
+    setAudience(path?.organization_audience || userSession.organizationCode);
     setStages(path ? structuredClone(path.stages) : [newStage()]);setCourseSearch({});setEditing(true);setError('');setNotice('');
     return true;
   };
@@ -74,10 +77,10 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
   };
   const updateStage = (index: number,changes: Partial<CareerStage>) => setStages(rows => rows.map((row,i) => i===index ? {...row,...changes} : row));
   const toggle = (values: string[],value: string) => values.includes(value) ? values.filter(id => id!==value) : [...values,value];
-  const compatibleCourse = (course: Course) => course.allDepartments !== false || (!allDepartments && departmentIds.every(dept => course.departmentIds?.includes(dept)));
+  const compatibleCourse = (course: Course) => courseCoversPathAudience(course.organizationAudience || course.organizationCode || 'KA',audience) && (course.allDepartments !== false || (!allDepartments && departmentIds.every(dept => course.departmentIds?.includes(dept))));
   const compatibleRoadmap = (versionId: string) => {
     const version = data?.roadmaps.versions.find(item => item.id===versionId);
-    return !!version && (version.all_departments !== false || (!allDepartments && departmentIds.every(dept => data?.roadmaps.visibility.some(link => link.version_id===versionId && link.department_id===dept))));
+    return !!version && courseCoversPathAudience(version.organization_audience || version.organization_code || 'KA',audience) && (version.all_departments !== false || (!allDepartments && departmentIds.every(dept => data?.roadmaps.visibility.some(link => link.version_id===versionId && link.department_id===dept))));
   };
   const move = (index: number,direction: number) => setStages(rows => {
     const next=[...rows]; [next[index],next[index+direction]]=[next[index+direction],next[index]];return next;
@@ -89,12 +92,13 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
       setError('Add at least one course, learning roadmap, or skill target to every role before publishing.');return;
     }
     if (!allDepartments && !departmentIds.length) {setError('Select at least one department.');return;}
-    if (publish && stages.some(stage => stage.course_ids.some(courseId => {const course=courses.find(item => item.id===courseId); return !course || !compatibleCourse(course);}) || stage.roadmap_version_ids.some(versionId => !compatibleRoadmap(versionId)))) {setError('All required courses and learning paths must be shared with every department selected for this career path.');return;}
+    if (publish && stages.some(stage => stage.course_ids.some(courseId => {const course=courses.find(item => item.id===courseId); return !course || !compatibleCourse(course);}) || stage.roadmap_version_ids.some(versionId => !compatibleRoadmap(versionId)))) {setError('All required courses and learning paths must be shared with the selected organisations and departments.');return;}
     setBusy(true);setError('');setNotice('');
     try {
       const savedId = await careerPathService.save({id,name,description,stages,publish:false});
       setId(savedId);
       await careerPathService.setVisibility(savedId,allDepartments,departmentIds);
+      await careerPathService.setOrganizationAudience(savedId,audience);
       if (publish) await careerPathService.save({id:savedId,name,description,stages,publish:true});
       setEditing(false);
       setNotice(publish ? 'Career path published. Employees can now select it as their career goal.' : 'Career path draft saved.');setRefresh(n => n+1);
@@ -128,6 +132,7 @@ export function CareerPathsManager({userSession,courses}: {userSession: UserSess
       <h2>{id ? 'Edit Career Path Draft' : 'New Career Path'}</h2>
       <label className="lp-field">Career path name<input required maxLength={160} value={name} disabled={busy} placeholder="Loan Processor" onChange={e => setName(e.target.value)}/></label>
       <label className="lp-field">Description<textarea value={description} disabled={busy} onChange={e => setDescription(e.target.value)}/></label>
+      <label className="lp-field">Organisation visibility<select value={audience} disabled={busy} onChange={e => setAudience(e.target.value as 'KA' | 'KC' | 'shared')}><option value={userSession.organizationCode}>{userSession.organizationCode} only</option><option value="shared">Shared with KA and KC</option>{audience !== 'shared' && audience !== userSession.organizationCode && <option value={audience}>{audience} only</option>}</select><small>Required courses and learning paths must be available to the selected organisations.</small></label>
       <div className="lp-field cpa-visibility-field"><span>Department visibility</span><button type="button" className="cpa-visibility-trigger" disabled={busy} onClick={() => {setSelectionAll(allDepartments);setSelectionIds(departmentIds);visibilityDialog.current?.showModal();}}><Users size={17}/><span>{allDepartments ? 'All departments' : `${departmentIds.length} department${departmentIds.length === 1 ? '' : 's'} selected`}</span><ChevronDown size={16}/></button>{!allDepartments && <small>{data.departments.filter(department => departmentIds.includes(department.id)).map(department => department.name).join(', ')}</small>}<small className="lp-muted">Required courses and learning paths must be shared with these departments.</small></div>
       <dialog ref={visibilityDialog} className="cpa-department-dialog" aria-labelledby="career-department-title" aria-describedby="career-department-description">
         <div className="cpa-department-header"><div className="cpa-department-icon"><Users size={20}/></div><div><h3 id="career-department-title">Select departments</h3><p id="career-department-description">Choose who can discover this career path.</p></div><button type="button" className="cpa-department-close" aria-label="Close department selection" onClick={() => visibilityDialog.current?.close()}><X size={18}/></button></div>

@@ -51,7 +51,7 @@ const TEAM_MEMBERS = [
 
 
 // Shared style tokens so every card, pill and button pulls from one place
-const tokens = {
+const defaultTokens = {
   radius: { sm: '8px', md: '10px', lg: '16px' },
   border: '1px solid #e2e8f0',
   cardShadow: '0 2px 8px rgba(15, 23, 42, 0.03), 0 1px 2px rgba(0, 0, 0, 0.02)',
@@ -62,9 +62,9 @@ const tokens = {
 
 const cardStyle: React.CSSProperties = {
   backgroundColor: '#ffffff',
-  borderRadius: tokens.radius.lg,
-  border: tokens.border,
-  boxShadow: tokens.cardShadow
+  borderRadius: defaultTokens.radius.lg,
+  border: defaultTokens.border,
+  boxShadow: defaultTokens.cardShadow
 };
 
 const canDeletePost = (post: PostItem, userSession: UserSessionData): boolean => {
@@ -126,6 +126,8 @@ export const KorunaHomeView: React.FC<KorunaHomeViewProps> = ({
   searchQuery: externalSearchQuery = '',
   setSearchQuery: _externalSetSearchQuery
 }) => {
+  const isKC = userSession.organizationCode === 'KC';
+  const tokens = isKC ? { ...defaultTokens, brand: '#173a70', brandDark: '#102a52' } : defaultTokens;
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [posts, setPosts] = useState<PostItem[]>([]);
 
@@ -504,7 +506,7 @@ export const KorunaHomeView: React.FC<KorunaHomeViewProps> = ({
   const overLimit = remainingChars < 0;
 
   return (
-    <div className="kh-root" style={{ width: '100%', maxWidth: '1280px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.25rem', padding: '1.5rem 2rem 3rem 2rem' }}>
+    <div className={`kh-root${isKC ? ' kh-kc' : ''}`} style={{ width: '100%', maxWidth: '1280px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.25rem', padding: '1.5rem 2rem 3rem 2rem' }}>
 
       {toastMessage && (
         <div className="kh-toast">
@@ -579,7 +581,7 @@ export const KorunaHomeView: React.FC<KorunaHomeViewProps> = ({
               onDragLeave={() => setIsDraggingOver(false)}
               onDrop={handleDrop}
               style={{
-                backgroundColor: isDraggingOver ? '#fcf0f5' : '#f4f4f5',
+                backgroundColor: isDraggingOver ? (isKC ? '#eff6ff' : '#fcf0f5') : '#f4f4f5',
                 borderRadius: '14px',
                 padding: '0.85rem 1.25rem',
                 display: 'flex',
@@ -587,7 +589,7 @@ export const KorunaHomeView: React.FC<KorunaHomeViewProps> = ({
                 gap: '0.5rem',
                 transition: 'all 0.2s ease',
                 border: isDraggingOver
-                  ? '2px dashed #b61f60'
+                  ? `2px dashed ${isKC ? '#173a70' : '#b61f60'}`
                   : composerFocused
                   ? '1px solid #cbd5e1'
                   : '1px solid transparent'
@@ -597,8 +599,8 @@ export const KorunaHomeView: React.FC<KorunaHomeViewProps> = ({
                 <div
                   className="kh-composer-label"
                   style={{
-                    color: POST_TYPE_META[selectedPostType].color,
-                    backgroundColor: POST_TYPE_META[selectedPostType].tint,
+                    color: isKC && selectedPostType === 'Recognition' ? '#173a70' : POST_TYPE_META[selectedPostType].color,
+                    backgroundColor: isKC && selectedPostType === 'Recognition' ? '#eff6ff' : POST_TYPE_META[selectedPostType].tint,
                     marginBottom: '0.2rem',
                     width: 'fit-content'
                   }}
@@ -640,7 +642,7 @@ export const KorunaHomeView: React.FC<KorunaHomeViewProps> = ({
 
               {/* Drag over overlay hint */}
               {isDraggingOver && !attachedImage && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '1rem', color: '#b61f60', fontWeight: 600, fontSize: '0.88rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '1rem', color: isKC ? '#173a70' : '#b61f60', fontWeight: 600, fontSize: '0.88rem' }}>
                   <UploadCloud size={20} />
                   Drop image here to attach
                 </div>
@@ -728,7 +730,7 @@ export const KorunaHomeView: React.FC<KorunaHomeViewProps> = ({
                         type="button"
                         onClick={() => setShowFilterMenu(prev => !prev)}
                         style={{
-                          background: showFilterMenu ? '#b61f60' : 'rgba(255, 255, 255, 0.15)',
+                          background: showFilterMenu ? (isKC ? '#173a70' : '#b61f60') : 'rgba(255, 255, 255, 0.15)',
                           border: 'none',
                           color: '#ffffff',
                           cursor: 'pointer',
@@ -828,8 +830,8 @@ export const KorunaHomeView: React.FC<KorunaHomeViewProps> = ({
                           type="button"
                           onClick={() => setImageFilter(f.id as any)}
                           style={{
-                            border: imageFilter === f.id ? '1px solid #b61f60' : '1px solid transparent',
-                            background: imageFilter === f.id ? '#b61f60' : 'rgba(255, 255, 255, 0.1)',
+                            border: imageFilter === f.id ? `1px solid ${isKC ? '#173a70' : '#b61f60'}` : '1px solid transparent',
+                            background: imageFilter === f.id ? (isKC ? '#173a70' : '#b61f60') : 'rgba(255, 255, 255, 0.1)',
                             color: '#ffffff',
                             padding: '0.25rem 0.6rem',
                             borderRadius: '6px',
@@ -906,7 +908,7 @@ export const KorunaHomeView: React.FC<KorunaHomeViewProps> = ({
             {selectedPostType === 'Recognition' && (
               <div className="kh-recognition-row" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', padding: '0.75rem 1rem', backgroundColor: '#fdf2f8', borderRadius: '12px', border: '1px solid #fbcfe8' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#be185d', whiteSpace: 'nowrap' }}>Recognise:</span>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 600, color: isKC ? '#173a70' : '#be185d', whiteSpace: 'nowrap' }}>Recognise:</span>
                   <input
                     type="text"
                     placeholder="Teammate's name"
@@ -922,9 +924,9 @@ export const KorunaHomeView: React.FC<KorunaHomeViewProps> = ({
                         type="button"
                         onClick={() => setRecognitionPoints(pts)}
                         style={{
-                          border: recognitionPoints === pts ? '1px solid #be185d' : '1px solid #cbd5e1',
-                          background: recognitionPoints === pts ? '#fce7f3' : '#ffffff',
-                          color: recognitionPoints === pts ? '#be185d' : '#475569',
+                          border: recognitionPoints === pts ? `1px solid ${isKC ? '#173a70' : '#be185d'}` : '1px solid #cbd5e1',
+                          background: recognitionPoints === pts ? (isKC ? '#eff6ff' : '#fce7f3') : '#ffffff',
+                          color: recognitionPoints === pts ? (isKC ? '#173a70' : '#be185d') : '#475569',
                           padding: '0.2rem 0.5rem',
                           borderRadius: '6px',
                           fontSize: '0.75rem',
@@ -1010,7 +1012,7 @@ export const KorunaHomeView: React.FC<KorunaHomeViewProps> = ({
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.5rem',
-                    background: selectedPostType === 'Recognition' ? '#fdf2f8' : 'transparent',
+                    background: selectedPostType === 'Recognition' ? (isKC ? '#eff6ff' : '#fdf2f8') : 'transparent',
                     border: 'none',
                     padding: '0.35rem 0.5rem',
                     borderRadius: '8px',
@@ -1090,7 +1092,7 @@ export const KorunaHomeView: React.FC<KorunaHomeViewProps> = ({
                   onClick={handleCreatePost}
                   disabled={(!postContent.trim() && !attachedImage && !attachedDocName) || overLimit}
                   style={{
-                    background: 'linear-gradient(90deg, #b61f60 0%, #80084e 100%)',
+                    background: isKC ? '#173a70' : 'linear-gradient(90deg, #b61f60 0%, #80084e 100%)',
                     color: '#ffffff',
                     border: 'none',
                     borderRadius: '9999px',
@@ -1193,7 +1195,7 @@ export const KorunaHomeView: React.FC<KorunaHomeViewProps> = ({
                     onClick={() => handleCelebrate(post.id)}
                     className={`kh-reaction ${isCelebratedByMe ? 'kh-reaction-celebrated' : ''} ${burstId === post.id ? 'kh-burst' : ''}`}
                   >
-                    <PartyPopper size={15} fill={isCelebratedByMe ? '#db2777' : 'none'} />
+                    <PartyPopper size={15} fill={isCelebratedByMe ? (isKC ? '#1d4ed8' : '#db2777') : 'none'} />
                     Celebrate{post.celebratesCount > 0 ? ` · ${post.celebratesCount}` : ''}
                   </button>
 
@@ -1343,6 +1345,14 @@ export const KorunaHomeView: React.FC<KorunaHomeViewProps> = ({
           box-shadow: 0 6px 20px rgba(170, 21, 85, 0.25);
           border: 1px solid rgba(255, 255, 255, 0.15);
         }
+        .kh-kc .kh-hero { background: #102a52; box-shadow: 0 6px 20px rgba(16, 42, 82, 0.2); }
+        .kh-kc .kh-widget-title { color: #173a70; }
+        .kh-kc .kh-badge { background-color: #eaf2ff; color: #173a70; }
+        .kh-kc .kh-recognition-row { background-color: #eff6ff !important; border-color: #bfdbfe !important; }
+        .kh-kc .kh-recognition-row > div > span { color: #173a70 !important; }
+        .kh-kc .kh-recognition-input { border-color: #93c5fd; }
+        .kh-kc .kh-reaction-celebrated { color: #1d4ed8 !important; background-color: #eff6ff !important; }
+        .kh-kc .kh-post-pill-btn:hover:not(:disabled) { box-shadow: 0 6px 18px rgba(23, 58, 112, 0.3) !important; }
 
         .kh-pill {
           padding: 0.45rem 1.1rem;

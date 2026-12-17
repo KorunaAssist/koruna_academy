@@ -101,6 +101,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
     'catalog',
     'catalog_courses',
     'my_courses',
+    'ai_toolkit',
+    'ai_tools',
+    'ai_news',
     'learning_path',
     'progress',
     'certificates',
@@ -122,7 +125,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       )}
       <aside className={`koruna-sidebar ${isMobileSidebarOpen ? 'mobile-open' : ''}`}>
         <div className="koruna-sidebar-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}>
-          {(userSession.role === 'admin' || userSession.role === 'super_admin') && activeTab === 'admin_suite' ? (
+          {userSession.organizationCode === 'KC' && activeTab === 'admin_suite' ? (
+            <img src="/koruna-logo.svg" alt="Koruna & Co logo" className="koruna-sidebar-logo-img" />
+          ) : (userSession.role === 'admin' || userSession.role === 'super_admin') && activeTab === 'admin_suite' ? (
             flipBrand
           ) : userSession.role === 'trainer' && activeTab === 'admin_suite' ? (
             <div
@@ -151,12 +156,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }}
             >
               <img
-                src="/Korunaacademy.png"
-                alt="Koruna Academy Logo"
+                src={userSession.organizationCode === 'KC' ? '/koruna-logo.svg' : '/Korunaacademy.png'}
+                alt={userSession.organizationCode === 'KC' ? 'Koruna & Co logo' : 'Koruna Academy logo'}
                 className="koruna-sidebar-logo-img"
                 onError={(e) => {
                   const img = e.currentTarget;
-                  if (img.src.endsWith('/Korunaacademy.png')) {
+                  if (img.src.endsWith('/Korunaacademy.png') || img.src.endsWith('/koruna-logo.svg')) {
                     img.src = '/Wkorunalogo.png';
                   }
                 }}
@@ -180,6 +185,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               setActiveInnerTab={setActiveInnerTab}
               setIsMobileSidebarOpen={setIsMobileSidebarOpen}
               userRole={userSession.role}
+              organizationCode={userSession.organizationCode}
             />
           ) : isAcademyMode ? (
             <>
@@ -196,11 +202,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => handleItemClick('dashboard')}
               >
                 <ArrowLeft size={16} className="koruna-sidebar-item-icon" style={{ color: '#db2777' }} />
-                <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>← Return to Koruna Life</span>
+                <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>Return to Koruna Life</span>
               </button>
 
               {/* KORUNA ACADEMY SIDEBAR MENU */}
-              {KORUNA_ACADEMY_NAV.filter(item => canAccessTab(userSession.role, item.id)).map((item) => {
+              {userSession.organizationCode === 'KC' && <>
+                {[{id:'catalog',label:'Home',icon:Home},{id:'my_courses',label:'My Learning',icon:GraduationCap}].filter(item => canAccessTab(userSession.role,item.id)).map(item => {const IconComponent=item.icon;return <button type="button" key={item.id} className={`koruna-sidebar-item ${activeTab===item.id && !studyingCourse ? 'active' : ''}`} onClick={() => handleItemClick(item.id)}><IconComponent size={18} className="koruna-sidebar-item-icon"/><span>{item.label}</span></button>;})}
+                <button type="button" className={`koruna-sidebar-item ${(activeTab === 'ai_toolkit' || activeTab === 'ai_tools') && !studyingCourse ? 'active' : ''}`} onClick={() => handleItemClick('ai_toolkit')}><Sliders size={18} className="koruna-sidebar-item-icon"/><span>AI Toolkit</span></button>
+                {canAccessTab(userSession.role,'certificates') && <button type="button" className={`koruna-sidebar-item ${activeTab==='certificates' && !studyingCourse ? 'active' : ''}`} onClick={() => handleItemClick('certificates')}><Award size={18} className="koruna-sidebar-item-icon"/><span>Certificates</span></button>}
+              </>}
+              {KORUNA_ACADEMY_NAV.filter(item => canAccessTab(userSession.role, item.id) && (userSession.organizationCode !== 'KC' || !['catalog','my_courses','catalog_courses','certificates','learning_path','career_path','progress','skills'].includes(item.id))).map((item) => {
                 const IconComponent = item.icon;
                 const isActive = activeTab === item.id && !studyingCourse;
 
@@ -230,7 +241,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onClick={() => handleItemClick(item.id)}
                   >
                     <IconComponent size={18} className="koruna-sidebar-item-icon" />
-                    <span>{item.id === 'catalog' && userSession.organizationCode === 'KC' ? 'KC Training' : item.label}</span>
+                    <span>{item.id === 'catalog' && userSession.organizationCode === 'KC' ? 'KC Academy' : item.label}</span>
                   </button>
                 );
               })}

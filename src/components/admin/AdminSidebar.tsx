@@ -13,6 +13,7 @@ import {
   MessageSquareText,
   Route,
   SlidersHorizontal,
+  Newspaper,
 } from 'lucide-react';
 import type { UserRole } from '../../services/auth';
 import type { Course } from '../../services/db';
@@ -26,6 +27,7 @@ export interface AdminSidebarProps {
   setActiveInnerTab?: (tab: string) => void;
   setIsMobileSidebarOpen: (open: boolean) => void;
   userRole: UserRole;
+  organizationCode: 'KA' | 'KC';
 }
 
 interface AdminNavItem {
@@ -46,6 +48,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   { id: 'learning_paths', label: 'Learning Paths', icon: Route },
   { id: 'career_paths', label: 'Career Paths', icon: Route },
   { id: 'skill_catalogue', label: 'Skills Catalogue', icon: SlidersHorizontal },
+  { id: 'ai_news_sources', label: 'AI News Sources', icon: Newspaper },
   { id: 'document_inventory', label: 'Document Inventory', icon: FileText },
   { id: 'certificate_templates', label: 'Certificate Templates', icon: Award },
   { id: 'assignments', label: 'Assignments', icon: UserCheck },
@@ -57,7 +60,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
 
 const NAV_GROUPS = [
   { id: 'insights', label: 'Overview & reports', items: ['overview', 'quiz_scores', 'feedback_reports', 'team_reports', 'view_reports', 'view_feedback'] },
-  { id: 'learning', label: 'Learning & content', items: ['creator', 'create_courses', 'inventory', 'learning_paths', 'career_paths', 'skill_catalogue', 'document_inventory', 'certificate_templates', 'create_certificates'] },
+  { id: 'learning', label: 'Learning & content', items: ['creator', 'create_courses', 'inventory', 'learning_paths', 'career_paths', 'skill_catalogue', 'ai_news_sources', 'document_inventory', 'certificate_templates', 'create_certificates'] },
   { id: 'people', label: 'People & assignments', items: ['teams', 'assignments', 'users', 'departments'] },
   { id: 'administration', label: 'Administration', items: ['permissions', 'settings'] },
 ];
@@ -79,9 +82,10 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
   setActiveInnerTab,
   setIsMobileSidebarOpen,
   userRole,
+  organizationCode,
 }) => {
   const navItems = (userRole === 'trainer' ? TRAINER_NAV_ITEMS : ADMIN_NAV_ITEMS)
-    .filter(item => canAccessAdminTab(userRole, item.targetTab || item.id));
+    .filter(item => canAccessAdminTab(userRole, item.targetTab || item.id) && (item.id !== 'ai_news_sources' || organizationCode === 'KC' || userRole === 'super_admin'));
   const selectedItemId = navItems.find(
     item => activeTab === 'admin_suite' && (item.targetTab || item.id) === activeInnerTab
   )?.id;

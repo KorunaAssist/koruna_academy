@@ -1,10 +1,12 @@
 import React from 'react';
 import type { DatabaseUser } from '../../services/db';
 import { TrainerSignature } from '../courses/TrainerSignature';
+import { CertificateDocument } from '../courses/CertificateDocument';
 
 interface CertificateTemplateViewProps {
   users: DatabaseUser[];
   currentUserId: string;
+  organizationCode: 'KA' | 'KC';
   certHeader: string;
   setCertHeader: (val: string) => void;
   trainerSig: string;
@@ -20,6 +22,7 @@ interface CertificateTemplateViewProps {
 export const CertificateTemplateView: React.FC<CertificateTemplateViewProps> = ({
   users,
   currentUserId,
+  organizationCode,
   certHeader,
   setCertHeader,
   trainerSig,
@@ -37,7 +40,7 @@ export const CertificateTemplateView: React.FC<CertificateTemplateViewProps> = (
       <div className="as-card as-card-body">
         <h3 className="as-card-title">Certificate details</h3>
         <p className="as-card-desc" style={{ marginBottom: '1.25rem' }}>
-          Uses the Certificate.png master design. Changes appear in the preview.
+          {organizationCode === 'KC' ? 'Uses the Koruna & Co certificate design. Changes appear in the preview.' : 'Uses the Certificate.png master design. Changes appear in the preview.'}
         </p>
         <div className="as-stack" style={{ gap: '1rem' }}>
           <div className="as-field">
@@ -75,7 +78,7 @@ export const CertificateTemplateView: React.FC<CertificateTemplateViewProps> = (
       <div className="as-card as-card-body">
         <h3 className="as-card-title">Preview</h3>
         <p className="as-card-desc" style={{ marginBottom: '1rem' }}>How a certificate will look when issued.</p>
-        <div className="as-cert-frame">
+        {organizationCode === 'KC' ? <CertificateDocument organizationCode="KC" trainerProfileId={trainerId} recipientName={sampleRecipient || 'Jessica Taylor'} displayCourseTitle={sampleCourseTitle || 'Mortgage Level 2: Underwriting Processes'} displayTrainerName={trainerSig || 'Koruna Academy Trainer'} displayIssueDate="September 8, 2026" certificateId="KC-EXAMPLE-2026" /> : <div className="as-cert-frame">
           <img src="/Certificate.png" alt="Certificate template" style={{ width: '100%', height: 'auto', display: 'block', userSelect: 'none' }} />
           <TrainerSignature profileId={trainerId} />
           <div className="as-cert-overlay" style={{ top: '33%', left: '50%', width: '68%' }}>
@@ -97,7 +100,7 @@ export const CertificateTemplateView: React.FC<CertificateTemplateViewProps> = (
           <div className="as-cert-overlay" style={{ top: '82.5%', left: '74%', width: '24%' }}>
             <span style={{ fontSize: 'clamp(0.5rem, 1vw, 0.7rem)', fontWeight: 600, color: '#111827' }}>September 8, 2026</span>
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );

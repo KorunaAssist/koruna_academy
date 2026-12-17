@@ -33,6 +33,7 @@ import { SkillsManager } from './SkillsManager';
 import { CareerPathsManager } from './CareerPathsManager';
 import { TeamReportsView } from '../reports/TeamReportsView';
 import { KnowledgeHubManagerView } from './KnowledgeHubManagerView';
+import { AiNewsSourcesManager } from './AiNewsSourcesManager';
 interface AdminSuiteProps {
   userSession: UserSessionData;
   userPerms?: RolePermissions['permissions'];
@@ -276,6 +277,7 @@ const AdminSuiteStyles = () => (
 );
 
 const PAGE_META: Record<string, { title: string; description: string }> = {
+  ai_news_sources: { title: 'AI News Sources', description: 'Manage RSS feeds for the KC dashboard.' },
   overview: { title: 'Dashboard', description: 'Platform-wide statistics and recent activity.' },
   creator: { title: 'Content creator', description: 'Build courses and policy documents, then assign them to your team.' },
   inventory: { title: 'Courses', description: 'All published courses and their lessons.' },
@@ -533,6 +535,7 @@ export const AdminSuite: React.FC<AdminSuiteProps> = ({
       {activeInnerTab === 'certificate_templates' && (
         <CertificateTemplateView
           users={users}
+          organizationCode={userSession.organizationCode}
           currentUserId={userSession.id || users.find(user => user.email === userSession.email)?.id || ''}
           certHeader={certHeader}
           setCertHeader={setCertHeader}
@@ -570,6 +573,7 @@ export const AdminSuite: React.FC<AdminSuiteProps> = ({
         />
       )}
       {activeInnerTab === 'departments' && <DepartmentsManager users={users} onChanged={loadPlatformData} />}
+      {activeInnerTab === 'ai_news_sources' && (userSession.organizationCode === 'KC' || userSession.role === 'super_admin') && <AiNewsSourcesManager />}
 
       {/* PERMISSIONS MATRIX */}
       {activeInnerTab === 'permissions' && (

@@ -30,8 +30,8 @@ const roleLabel: Record<string, string> = {
   admin: 'Administrators'
 };
 
-const COLORS = { done: '#34d399', active: '#f472b6', idle: 'rgba(255,255,255,0.28)', ok: '#059669' };
-const AVATAR_COLORS = ['#a31555', '#4f46e5', '#0284c7', '#059669', '#d97706', '#7c3aed'];
+const COLORS = { done: '#34d399', active: 'var(--kc-training-accent-light, #f472b6)', idle: 'rgba(255,255,255,0.28)', ok: '#059669' };
+const AVATAR_COLORS = ['var(--kc-training-accent, #a31555)', '#4f46e5', '#0284c7', '#059669', '#d97706', '#7c3aed'];
 
 const avatarColor = (name = '') => {
   let sum = 0;

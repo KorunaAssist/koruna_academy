@@ -10,3 +10,4 @@ export interface MyKorunaViewProps {
 export const MyKorunaView: React.FC<MyKorunaViewProps> = () => {
   return <UnderDevelopment title="My Koruna" description="Your personal profile, learning history, documents, and rewards dashboard are currently under development." />;
 };
+  

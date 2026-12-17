@@ -23,6 +23,9 @@ export function App() {
     | 'learn'
     | 'catalog'
     | 'my_courses'
+    | 'ai_toolkit'
+    | 'ai_tools'
+    | 'ai_news'
     | 'knowledge_base'
     | 'feed'
     | 'rewards'
@@ -62,6 +65,38 @@ export function App() {
   const [userSession, setUserSession] = useState<UserSessionData | null>(null);
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState<string | null>(null);
   const [hasCheckedAuthSession, setHasCheckedAuthSession] = useState(false);
+
+  useEffect(() => {
+    const isKC = userSession?.organizationCode === 'KC';
+    document.title = isKC ? 'KC Academy' : 'Koruna Academy';
+    const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (favicon) {
+      favicon.type = isKC ? 'image/png' : 'image/x-icon';
+      if (isKC) {
+        favicon.removeAttribute('sizes');
+        const logo = new Image();
+        logo.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 64;
+          canvas.height = 64;
+          const context = canvas.getContext('2d');
+          if (!context) return;
+          const scale = Math.min(52 / logo.naturalWidth, 52 / logo.naturalHeight);
+          const width = logo.naturalWidth * scale;
+          const height = logo.naturalHeight * scale;
+          context.drawImage(logo, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+          context.globalCompositeOperation = 'source-in';
+          context.fillStyle = '#fff';
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          favicon.href = canvas.toDataURL('image/png');
+        };
+        logo.src = '/koruna-logo.png';
+        return () => { logo.onload = null; };
+      }
+      favicon.href = '/favicon.ico';
+      favicon.setAttribute('sizes', 'any');
+    }
+  }, [userSession?.organizationCode]);
 
   const restorePage = useCallback((tab: string) => setActiveTab(tab as ActiveTabType), [setActiveTab]);
   usePageHistory(userSession, hasCheckedAuthSession && currentView === 'dashboard' && !recoveryRoute, activeTab, restorePage);

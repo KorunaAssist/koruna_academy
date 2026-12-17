@@ -142,7 +142,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
   );
 
   // Banner Background/Styling (Koruna Burgundy)
-  const burgundyThemeColor = '#a82c5d';
+  const burgundyThemeColor = 'var(--kc-training-accent, #a82c5d)';
 
   return (
     <div style={{ padding: '0.5rem 1rem 3rem 1rem', display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%' }}>
@@ -168,7 +168,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', width: '100%' }}>
           {/* DOCUMENT HERO BANNER */}
           <div style={{
-            background: 'linear-gradient(135deg, #a31555 0%, #6b0d36 100%)',
+            background: 'linear-gradient(135deg, var(--kc-training-accent, #a31555) 0%, var(--kc-training-accent-dark, #6b0d36) 100%)',
             color: '#ffffff',
             borderRadius: '24px',
             padding: '2.5rem 2rem',
@@ -207,7 +207,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
           {/* DOCUMENT BODY CONTENT CARD */}
           <div style={{ background: '#ffffff', borderRadius: '16px', border: '1px solid var(--udemy-border)', padding: '2rem', boxShadow: 'var(--shadow-sm)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', marginBottom: '1.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.85rem' }}>
-              <FileText size={20} style={{ color: '#a31555' }} />
+              <FileText size={20} style={{ color: 'var(--kc-training-accent, #a31555)' }} />
               <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: 'var(--udemy-text)' }}>
                 Document Content &amp; Guidelines
               </h2>
@@ -253,7 +253,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                         textDecoration: 'none'
                       }}
                     >
-                      <FileText size={16} style={{ color: '#a31555', flexShrink: 0 }} />
+                      <FileText size={16} style={{ color: 'var(--kc-training-accent, #a31555)', flexShrink: 0 }} />
                       <span style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{file.name}</span>
                     </a>
                   ))}
@@ -290,7 +290,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                   <button
                     onClick={() => setShowCertModal(true)}
                     style={{
-                      background: '#a31555',
+                      background: 'var(--kc-training-accent, #a31555)',
                       color: '#ffffff',
                       border: 'none',
                       padding: '0.6rem 1.25rem',
@@ -318,7 +318,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                 <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', cursor: 'pointer', background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
                   <input
                     type="checkbox"
-                    style={{ width: '20px', height: '20px', accentColor: '#a31555', cursor: 'pointer', marginTop: '2px' }}
+                    style={{ width: '20px', height: '20px', accentColor: 'var(--kc-training-accent, #a31555)', cursor: 'pointer', marginTop: '2px' }}
                     checked={isAcknowledgedChecked}
                     onChange={(e) => setIsAcknowledgedChecked(e.target.checked)}
                   />
@@ -367,7 +367,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
 
             {/* Burgundy Header Banner */}
             <div style={{
-              background: `linear-gradient(135deg, ${burgundyThemeColor} 0%, #821c43 100%)`,
+              background: `linear-gradient(135deg, ${burgundyThemeColor} 0%, var(--kc-training-accent-dark, #821c43) 100%)`,
               color: '#ffffff',
               borderRadius: '24px',
               padding: '3rem 2.5rem',
@@ -560,7 +560,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           cursor: isLocked ? 'not-allowed' : 'pointer',
-                          background: isInProgress ? '#fbf8f9' : '#ffffff',
+                          background: isInProgress ? 'var(--kc-training-tint, #fbf8f9)' : '#ffffff',
                           userSelect: 'none'
                         }}
                       >
@@ -670,13 +670,13 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                                   borderRadius: '8px',
                                   cursor: 'pointer',
                                   transition: 'all 0.2s ease',
-                                  background: isActiveHighlight ? '#faf0f4' : 'transparent'
+                                  background: isActiveHighlight ? 'var(--kc-training-tint, #faf0f4)' : 'transparent'
                                 }}
                                 onMouseEnter={(e) => {
-                                  e.currentTarget.style.background = isActiveHighlight ? '#f7e2eb' : '#f8fafc';
+                                  e.currentTarget.style.background = isActiveHighlight ? 'var(--kc-training-tint-hover, #f7e2eb)' : '#f8fafc';
                                 }}
                                 onMouseLeave={(e) => {
-                                  e.currentTarget.style.background = isActiveHighlight ? '#faf0f4' : 'transparent';
+                                  e.currentTarget.style.background = isActiveHighlight ? 'var(--kc-training-tint, #faf0f4)' : 'transparent';
                                 }}
                               >
                                 <span style={{
@@ -858,7 +858,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                 ]).map((req, rIdx) => (
                   <div key={rIdx} style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
                     <div style={{ color: burgundyThemeColor, display: 'flex', alignItems: 'center', flexShrink: 0, marginTop: '0.15rem' }}>
-                      <CheckCircle2 size={16} style={{ fill: '#fdf2f8', strokeWidth: 2.5 }} />
+                      <CheckCircle2 size={16} style={{ fill: 'var(--kc-training-tint, #fdf2f8)', strokeWidth: 2.5 }} />
                     </div>
                     <span style={{ fontSize: '0.9rem', color: 'var(--udemy-text)', lineHeight: 1.4, fontWeight: 500 }}>
                       {req}
