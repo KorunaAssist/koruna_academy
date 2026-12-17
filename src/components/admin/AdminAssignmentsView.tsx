@@ -20,7 +20,7 @@ const roleLabel: Record<string, string> = {
   admin: 'Administrator'
 };
 
-const AVATAR_COLORS = ['#a31555', '#4f46e5', '#0284c7', '#059669', '#d97706', '#7c3aed'];
+const AVATAR_COLORS = ['var(--kc-training-accent, #a31555)', '#4f46e5', '#0284c7', '#059669', '#d97706', '#7c3aed'];
 
 const avatarColor = (name = '') => {
   let sum = 0;

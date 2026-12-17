@@ -535,6 +535,7 @@ export const AdminSuite: React.FC<AdminSuiteProps> = ({
       {activeInnerTab === 'certificate_templates' && (
         <CertificateTemplateView
           users={users}
+          organizationCode={userSession.organizationCode}
           currentUserId={userSession.id || users.find(user => user.email === userSession.email)?.id || ''}
           certHeader={certHeader}
           setCertHeader={setCertHeader}
